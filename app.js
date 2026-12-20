@@ -214,19 +214,22 @@ function classifySegment(dx,dy){
 }
 
 let brushState=null;
-function newZoneStats(){ return {effective:0, stopped:0, distance:0, angles:[], strokes:0, speeds:[], dir:{yoko:0,tate:0,naname:0,en:0}, track:[]}; }
+let sessionSeq=0;
+function newZoneStats(){ return {effective:0, stopped:0, distance:0, effDistance:0, angles:[], strokes:0, speeds:[], dir:{yoko:0,tate:0,naname:0,en:0}, track:[]}; }
 
 async function startBrushing(timerOnly){
   ensureAudio();
+  const mySession=++sessionSeq;
   const cal = calib() || defaultCalib();
   try{ if(navigator.wakeLock) navigator.wakeLock.request("screen").then(wl=>{ if(brushState) brushState.wakeLock=wl; }).catch(()=>{}); }catch(e){}
   brushState = {
+    sessionId: mySession, cancelled:false,
     timerOnly, cal,
     video: $("#brush-video"),
     zoneIdx:0, zoneStats: ZONES.map(newZoneStats),
     totalEffective:0, realStart: performance.now(), lastTs:null,
     positions: [], // {t, x(fw), y(fw)}
-    lastPos:null, lastDirAngle:null, turnSigned:0, lastTurnTs:performance.now(), lastVideoTime:-1, wakeLock:null,
+    lastPos:null, lastDirAngle:null, turnSigned:0, lastTurnTs:performance.now(), lastVideoTime:-1, lastFrameChangeTs:performance.now(), status:"searching", wakeLock:null,
     strokeAxisSign:0, strokeExtreme:0,
     raf:null, finished:false, stream:null,
   };
@@ -234,8 +237,16 @@ async function startBrushing(timerOnly){
   show("screen-brush");
   $("#paused-banner").hidden = timerOnly;
   if(!timerOnly){
-    try{ brushState.stream = await startVideo(brushState.video); }
+    try{
+      const stream = await startVideo(brushState.video);
+      if(!brushState || brushState.sessionId!==mySession || brushState.cancelled){
+        // 起動中に終了された: 掴んだストリームは即解放して何も始めない
+        stopStream(stream); return;
+      }
+      brushState.stream = stream;
+    }
     catch(e){
+      if(!brushState || brushState.sessionId!==mySession || brushState.cancelled) return;
       // フォールバック: タイマーのみモード
       brushState.timerOnly=true;
       alert("カメラが使えなかったので、タイマーだけのモードで始めます。");
@@ -270,7 +281,13 @@ function tick(now){
 
   if(!brushState.timerOnly){
     const vt=brushState.video.currentTime;
-    if(vt===brushState.lastVideoTime){
+    if(vt!==brushState.lastVideoTime){ brushState.lastFrameChangeTs=now; }
+    const frozen = (now-brushState.lastFrameChangeTs)>1000;
+    if(frozen){
+      // 映像が止まっている間は「適切」とみなさない（フリーズでタイマーが進むのを防ぐ）
+      appropriate=false; blob=null; brushState.status="frozen"; brushState.lastAppropriate=false;
+      $("#blob-dot").hidden=true;
+    } else if(vt===brushState.lastVideoTime){
       // 同じ映像フレームの再解析はしない。前回の判定を引き継ぐ
       appropriate = brushState.lastAppropriate ?? false;
       blob = brushState.lastBlob;
@@ -322,9 +339,11 @@ function tick(now){
       const spd=currentSpeedFwPerSec(now);
       zs.speeds.push(spd);
       appropriate = spd>=SPEED_MIN && spd<=SPEED_MAX;
+      brushState.status = appropriate? "good" : (spd<SPEED_MIN? "still":"fast");
     } else {
       dot.hidden=true; appropriate=false; brushState.lastPos=null; brushState.lastDirAngle=null;
       brushState.positions.length=0; // 見失いの後の跳びを速度に入れない
+      if(brushState.status!=="frozen") brushState.status="lost";
     }
     brushState.lastAppropriate=appropriate; brushState.lastBlob=blob;
     }
@@ -332,10 +351,17 @@ function tick(now){
 
   if(appropriate){
     zs.effective+=dtReal; brushState.totalEffective+=dtReal;
+    zs.effDistance += (zs.distance - (zs._lastDist||0));
     $("#paused-banner").hidden=true;
-  } else {
+  }
+  zs._lastDist = zs.distance;
+  if(!appropriate){
     zs.stopped+=dtReal;
-    if(!brushState.timerOnly) $("#paused-banner").hidden=false;
+    if(!brushState.timerOnly){
+      const msgs={still:"🪥 うごかしてみよう", lost:"👀 はぶらしをみせてね", fast:"🐢 ゆっくりでいいよ", frozen:"📷 カメラをかくにんしているよ", searching:"👀 はぶらしをみせてね"};
+      $("#paused-banner").textContent = msgs[brushState.status]||"🪥 うごかしてみよう";
+      $("#paused-banner").hidden=false;
+    }
   }
 
   // UI更新
@@ -345,7 +371,7 @@ function tick(now){
   const circ=326.7;
   $("#ring-fg").style.strokeDashoffset = circ*(1-brushState.totalEffective/TOTAL_SEC);
   $("#zone-label").textContent=zone.label;
-  $("#live-stats").textContent=`うごいた距離: ${brushState.zoneStats.reduce((a,z)=>a+z.distance,0).toFixed(2)}`;
+  $("#live-stats").textContent=`うごいた距離: ${brushState.zoneStats.reduce((a,z)=>a+z.effDistance,0).toFixed(2)}`;
   updateMouthMap();
 
   // ゾーン進行
@@ -364,7 +390,7 @@ function summarizeZone(zs, zone){
   const pct=k=>Math.round(zs.dir[k]/totalDir*100);
   return {
     id:zone.id, label:zone.label, effective:+zs.effective.toFixed(1), stopped:+zs.stopped.toFixed(1),
-    distance:+zs.distance.toFixed(3),
+    distance:+zs.distance.toFixed(3), effDistance:+zs.effDistance.toFixed(3),
     direction:{yoko:pct("yoko"), tate:pct("tate"), naname:pct("naname"), en:pct("en")},
     angleMedian: zs.angles.length? +median(zs.angles).toFixed(1): null,
     strokes: zs.strokes,
@@ -376,13 +402,18 @@ function summarizeZone(zs, zone){
 
 function finishBrushing(){
   if(!brushState || brushState.finished) return;
-  brushState.finished=true;
+  brushState.finished=true; brushState.cancelled=true; sessionSeq++;
+  // カメラ起動中など、まだ1フレームも進んでいない終了は記録しない
+  if(brushState.totalEffective<=0 && !brushState.stream && !brushState.timerOnly){
+    stopStream(brushState.stream); brushState=null; show("screen-start"); renderStartTotal(); return;
+  }
   if(brushState.wakeLock){ try{ brushState.wakeLock.release(); }catch(e){} }
   cancelAnimationFrame(brushState.raf);
   stopStream(brushState.stream);
   const realSec=(performance.now()-brushState.realStart)/1000;
   const zones=brushState.zoneStats.map((zs,i)=>summarizeZone(zs, ZONES[i]));
   const totalDistance=zones.reduce((a,z)=>a+z.distance,0);
+  const effectiveDistance=zones.reduce((a,z)=>a+(z.effDistance??z.distance),0);
   const allAngles=brushState.zoneStats.flatMap(z=>z.angles);
   const allSpeeds=brushState.zoneStats.flatMap(z=>z.speeds);
   const totalStrokes=zones.reduce((a,z)=>a+z.strokes,0);
@@ -391,14 +422,17 @@ function finishBrushing(){
     id: nowD.toISOString(), date: localDateStr(nowD),
     slot: nowD.getHours()<15 ? "asa":"yoru",
     effectiveSec:+brushState.totalEffective.toFixed(1), realSec:+realSec.toFixed(1),
-    totalDistance:+totalDistance.toFixed(3),
+    totalDistance:+totalDistance.toFixed(3), effectiveDistance:+effectiveDistance.toFixed(3),
+    completed: brushState.totalEffective>=TOTAL_SEC-0.5,
     angleMedian: allAngles.length? +median(allAngles).toFixed(1):null,
     strokes: totalStrokes,
     speedAvg: allSpeeds.length? +(allSpeeds.reduce((a,b)=>a+b,0)/allSpeeds.length).toFixed(2):0,
     speedMax: allSpeeds.length? +Math.max(...allSpeeds).toFixed(2):0,
     timerOnly: brushState.timerOnly, zones,
   };
-  const sessions=loadJSON(LS_SESSIONS, []); sessions.push(session); saveJSON(LS_SESSIONS, sessions);
+  const sessions=loadJSON(LS_SESSIONS, []); sessions.push(session);
+  const savedOk=saveJSON(LS_SESSIONS, sessions);
+  if(!savedOk) session._saveFailed=true;
   saveJSON(LS_LAST_TRACK, brushState.positions.slice(-300));
   speak("おつかれさま！よくみがけたね");
   beep(1046,0.15); setTimeout(()=>beep(1318,0.2),180);
@@ -434,18 +468,20 @@ function renderResult(s){
   $("#result-summary").innerHTML=`
     <p>できた時間: <strong>${s.effectiveSec}秒</strong> / ${TOTAL_SEC}秒</p>
     <p>ほんとうにかかった時間: ${s.realSec}秒（とまっていた時間: ${(s.realSec-s.effectiveSec).toFixed(1)}秒）</p>
-    <p>うごいた距離: <strong>${s.totalDistance.toFixed(2)}</strong>（顔幅=1）</p>
+    <p>うごいた距離: <strong>${(s.effectiveDistance??s.totalDistance).toFixed(2)}</strong>（顔幅=1）${s.completed?"":"<br><span class='note'>今回は途中までの記録です</span>"}</p>
     <p>ストローク: ${s.strokes}回 / 柄の傾き中央値: ${s.angleMedian===null?"—":s.angleMedian+"°"} / 速度 平均${s.speedAvg}・最大${s.speedMax}</p>
+    ${s._saveFailed?'<p style="color:#c62828;font-weight:700">⚠️ 記録を保存できませんでした（容量不足の可能性があります）。履歴画面の書き出しで古い記録を外に出してください。</p>':""}
     ${s.timerOnly?'<p class="note">タイマーだけのモードでした</p>':""}`;
   $("#result-zones").innerHTML = "<table><tr><th>ゾーン</th><th>できた</th><th>止まった</th><th>距離</th><th>方向 横/縦/斜/円</th><th>傾き</th><th>ストローク</th></tr>"+
     s.zones.map(z=>`<tr><td>${z.label}</td><td>${z.effective}秒</td><td>${z.stopped}秒</td><td>${z.distance}</td><td>${z.direction.yoko}/${z.direction.tate}/${z.direction.naname}/${z.direction.en}%</td><td>${z.angleMedian===null?"—":z.angleMedian+"°"}</td><td>${z.strokes}</td></tr>`).join("")+"</table>";
 }
+function marathonTotal(sessions){ return sessions.reduce((a,s)=>a+(s.effectiveDistance??s.totalDistance),0); }
 function renderStartTotal(){
   const sessions=loadJSON(LS_SESSIONS, []);
-  $("#start-total-distance").textContent=sessions.reduce((a,s)=>a+s.totalDistance,0).toFixed(2);
+  $("#start-total-distance").textContent=marathonTotal(sessions).toFixed(2);
 }
 function streakDays(sessions){
-  const days=new Set(sessions.map(s=>s.date));
+  const days=new Set(sessions.filter(s=>s.completed!==false).map(s=>s.date)); // 旧記録は完走扱い、途中記録だけの日は数えない
   let streak=0; let d=new Date();
   if(!days.has(localDateStr(d))) d=addDays(d,-1);
   while(days.has(localDateStr(d))){ streak++; d=addDays(d,-1); }
@@ -453,7 +489,7 @@ function streakDays(sessions){
 }
 function renderHistory(){
   const sessions=loadJSON(LS_SESSIONS, []);
-  $("#hist-total-distance").textContent=sessions.reduce((a,s)=>a+s.totalDistance,0).toFixed(2);
+  $("#hist-total-distance").textContent=marathonTotal(sessions).toFixed(2);
   const weekStart=localDateStr(addDays(new Date(),-6));
   const weekSec=sessions.filter(s=>s.date>=weekStart).reduce((a,s)=>a+s.effectiveSec,0);
   $("#hist-stats").innerHTML=`連続日数: <strong>${streakDays(sessions)}日</strong> / 今週の合計: ${weekSec.toFixed(0)}秒 / 全記録: ${sessions.length}回`;
@@ -467,7 +503,7 @@ function renderHistory(){
     chart.appendChild(col);
   }
   $("#hist-list").innerHTML = sessions.length? "<table><tr><th>日</th><th>朝/夜</th><th>できた</th><th>距離</th></tr>"+
-    [...sessions].reverse().slice(0,30).map(s=>`<tr><td>${s.date}</td><td>${s.slot==="asa"?"朝":"夜"}</td><td>${s.effectiveSec}秒</td><td>${s.totalDistance}</td></tr>`).join("")+"</table>" : "<p>まだ記録がありません</p>";
+    [...sessions].reverse().slice(0,30).map(s=>`<tr><td>${s.date}</td><td>${s.slot==="asa"?"朝":"夜"}</td><td>${s.effectiveSec}秒${s.completed===false?"（途中）":""}</td><td>${(s.effectiveDistance??s.totalDistance)}</td></tr>`).join("")+"</table>" : "<p>まだ記録がありません</p>";
 }
 $("#btn-history").addEventListener("click", ()=>{ renderHistory(); show("screen-history"); });
 $("#btn-export").addEventListener("click", ()=>{
