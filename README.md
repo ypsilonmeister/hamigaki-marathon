@@ -4,7 +4,7 @@
 
 - 公開: GitHub Pages（HTTPS）
 - 映像は端末内処理のみ。外部送信・録画なし
-- 設計の正本: `~/workspace/hamigaki-game/DESIGN.md`（ローカル）
+- 実装時に決めたしきい値と判断の根拠: [DESIGN_NOTES.md](DESIGN_NOTES.md)
 
 ## 使い方
 1. 初回は「歯ブラシの色を登録する」で、柄の色（蛍光ピンク等のテープ推奨）を枠内でサンプリングし、顔幅スライダーを合わせる

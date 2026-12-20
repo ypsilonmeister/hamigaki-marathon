@@ -1,6 +1,6 @@
 "use strict";
 // はみがきマラソン MVP
-// 設計: ~/workspace/hamigaki-game/DESIGN.md
+// 設計の要点は DESIGN_NOTES.md を参照
 // しきい値等の実装判断は DESIGN.md 末尾「実装メモ」を参照。
 
 const ZONES = [];
@@ -25,7 +25,7 @@ const ZONES = [];
 // 合計確認: 4*10+4*10+4*5+10+10 = 120
 const TOTAL_SEC = ZONES.reduce((a,z)=>a+z.dur,0);
 
-// ---- 適切な動きのしきい値（顔幅/秒, DESIGN.md 実装メモ）----
+// ---- 適切な動きのしきい値（顔幅/秒, DESIGN_NOTES.md）----
 const SPEED_MIN = 0.15;   // これ未満は「止まっている」
 const SPEED_MAX = 3.0;    // これ超は「大きく暴れている」
 const WINDOW_MS = 500;    // 速度の平滑化窓
@@ -39,7 +39,20 @@ const LS_LAST_TRACK = "hamigaki-last-track-v1";
 // ---------- utilities ----------
 const $ = s=>document.querySelector(s);
 function loadJSON(k, def){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):def; }catch(e){ return def; } }
-function saveJSON(k,v){ localStorage.setItem(k, JSON.stringify(v)); }
+function saveJSON(k,v){
+  try{ localStorage.setItem(k, JSON.stringify(v)); return true; }
+  catch(e){
+    // 容量あふれ等: 直近軌跡（再生成可能なデータ）を捨てて再試行する
+    try{ localStorage.removeItem(LS_LAST_TRACK); localStorage.setItem(k, JSON.stringify(v)); return true; }
+    catch(e2){ console.warn("save failed", k, e2); return false; }
+  }
+}
+// 端末の現地時刻で YYYY-MM-DD を作る（toISOString は UTC なので朝の記録が前日になる）
+function localDateStr(d=new Date()){
+  const m=String(d.getMonth()+1).padStart(2,"0"), day=String(d.getDate()).padStart(2,"0");
+  return `${d.getFullYear()}-${m}-${day}`;
+}
+function addDays(d, n){ const x=new Date(d.getFullYear(), d.getMonth(), d.getDate()+n); return x; }
 function rgbToHsv(r,g,b){
   r/=255; g/=255; b/=255;
   const mx=Math.max(r,g,b), mn=Math.min(r,g,b), d=mx-mn;
@@ -49,6 +62,14 @@ function rgbToHsv(r,g,b){
   return [h, s, mx];
 }
 function hueDist(a,b){ const d=Math.abs(a-b)%360; return d>180?360-d:d; }
+// object-fit:cover と同じ中央クロップで canvas(4:3) へ描く（16:9カメラでも座標を一致させる）
+function drawCover(ctx, video, W, H){
+  const vw=video.videoWidth||W, vh=video.videoHeight||H;
+  const target=W/H, src=vw/vh;
+  let sw=vw, sh=vh, sx=0, sy=0;
+  if(src>target){ sw=vh*target; sx=(vw-sw)/2; } else if(src<target){ sh=vw/target; sy=(vh-sh)/2; }
+  ctx.drawImage(video, sx, sy, sw, sh, 0, 0, W, H);
+}
 function median(arr){ if(!arr.length) return null; const a=[...arr].sort((x,y)=>x-y); return a[Math.floor(a.length/2)]; }
 function show(id){
   document.querySelectorAll(".screen").forEach(e=>e.classList.remove("active"));
@@ -61,6 +82,12 @@ function beep(freq=880, dur=0.12, when=0){
     o.frequency.value=freq; o.type="sine"; g.gain.value=0.15;
     o.connect(g); g.connect(ctx.destination);
     o.start(ctx.currentTime+when); o.stop(ctx.currentTime+when+dur);
+  }catch(e){}
+}
+function ensureAudio(){
+  try{
+    const ctx = beep._ctx || (beep._ctx = new (window.AudioContext||window.webkitAudioContext)());
+    if(ctx.state==="suspended") ctx.resume();
   }catch(e){}
 }
 function speak(text){
@@ -85,19 +112,20 @@ async function startVideo(videoEl){
 function stopStream(s){ if(s) s.getTracks().forEach(t=>t.stop()); }
 
 $("#btn-calibrate").addEventListener("click", async ()=>{
-  show("screen-calib");
+  show("screen-calib"); updateFaceGuide();
   try{ calibStream = await startVideo($("#calib-video")); }
   catch(e){ alert("カメラが使えませんでした。タイマーだけのモードを使ってください。"); show("screen-start"); }
 });
-$("#face-width-slider").addEventListener("input", e=>{ $("#face-width-val").textContent=e.target.value; });
+function updateFaceGuide(){ const v=parseInt($("#face-width-slider").value,10); $("#face-guide").style.width=(v/FRAME_W*100)+"%"; }
+$("#face-width-slider").addEventListener("input", e=>{ $("#face-width-val").textContent=e.target.value; updateFaceGuide(); });
 $("#btn-preset-pink").addEventListener("click", ()=>{
   sampledHSV=[330,0.65,0.9]; // 蛍光ピンク近似
   $("#sample-preview").style.background="rgb(255,80,180)";
 });
 $("#btn-sample").addEventListener("click", ()=>{
   const v=$("#calib-video"), c=$("#calib-canvas"), ctx=c.getContext("2d",{willReadFrequently:true});
-  ctx.drawImage(v,0,0,FRAME_W,FRAME_H);
-  // 中央 90x90 (表示換算) -> canvas換算では中央 45x45 程度をサンプル
+  drawCover(ctx, v, FRAME_W, FRAME_H);
+  // 中央付近をサンプル
   const size=40, x0=FRAME_W/2-size/2, y0=FRAME_H/2-size/2;
   const img=ctx.getImageData(x0,y0,size,size).data;
   let hs=[],ss=[],vs=[],rSum=0,gSum=0,bSum=0,n=0;
@@ -124,23 +152,56 @@ document.querySelectorAll(".nav-start").forEach(b=>b.addEventListener("click", (
 function defaultCalib(){ return {h:330,s:0.65,v:0.9,hTol:25,sMin:0.3,vMin:0.35,faceWidthPx:150}; }
 
 function analyzeFrame(ctx, cal){
-  ctx.drawImage(brushState.video,0,0,FRAME_W,FRAME_H);
-  const img=ctx.getImageData(0,0,FRAME_W,FRAME_H).data;
-  let n=0, sx=0, sy=0, sxx=0, syy=0, sxy=0;
-  for(let y=0;y<FRAME_H;y++){
-    for(let x=0;x<FRAME_W;x++){
-      const i=(y*FRAME_W+x)*4;
-      const [h,s,v]=rgbToHsv(img[i],img[i+1],img[i+2]);
-      if(hueDist(h,cal.h)<=cal.hTol && s>=cal.sMin && v>=cal.vMin){
-        n++; sx+=x; sy+=y; sxx+=x*x; syy+=y*y; sxy+=x*y;
-      }
-    }
+  const AW=160, AH=120, SCALE=FRAME_W/AW; // 解析は半分の解像度（軽量化＋塊の判定）
+  drawCover(ctx, brushState.video, AW, AH);
+  const img=ctx.getImageData(0,0,AW,AH).data;
+  const mask=new Uint8Array(AW*AH);
+  for(let i=0,px=0; px<AW*AH; px++, i+=4){
+    // 配列を作らない HSV 変換（ホットループ）
+    const r=img[i], g=img[i+1], b=img[i+2];
+    const mx=Math.max(r,g,b), mn=Math.min(r,g,b), d=mx-mn;
+    if(!d) continue;
+    const sat=d/mx; if(sat<cal.sMin) continue;
+    if(mx/255<cal.vMin) continue;
+    let h; if(mx===r) h=((g-b)/d)%6; else if(mx===g) h=(b-r)/d+2; else h=(r-g)/d+4; h*=60; if(h<0)h+=360;
+    if(hueDist(h,cal.h)<=cal.hTol) mask[px]=1;
   }
-  if(n<MIN_BLOB_PX) return null;
-  const cx=sx/n, cy=sy/n;
-  const mu20=sxx/n-cx*cx, mu02=syy/n-cy*cy, mu11=sxy/n-cx*cy;
-  const angle = 0.5*Math.atan2(2*mu11, mu20-mu02)*180/Math.PI; // -90..90 主軸の傾き
-  return {x:cx, y:cy, angle, pixels:n};
+  // 連結成分ラベリング（最大の塊だけを使う。直前位置の近くにそこそこの塊があればそちらを優先）
+  const label=new Int32Array(AW*AH).fill(-1);
+  const comps=[]; const stack=[];
+  for(let start=0; start<AW*AH; start++){
+    if(!mask[start]||label[start]>=0) continue;
+    const id=comps.length; let n=0, sx=0, sy=0, sxx=0, syy=0, sxy=0;
+    stack.length=0; stack.push(start); label[start]=id;
+    while(stack.length){
+      const cur=stack.pop(); const x=cur%AW, y=(cur/AW)|0;
+      n++; sx+=x; sy+=y; sxx+=x*x; syy+=y*y; sxy+=x*y;
+      if(x>0 && mask[cur-1] && label[cur-1]<0){ label[cur-1]=id; stack.push(cur-1); }
+      if(x<AW-1 && mask[cur+1] && label[cur+1]<0){ label[cur+1]=id; stack.push(cur+1); }
+      if(y>0 && mask[cur-AW] && label[cur-AW]<0){ label[cur-AW]=id; stack.push(cur-AW); }
+      if(y<AH-1 && mask[cur+AW] && label[cur+AW]<0){ label[cur+AW]=id; stack.push(cur+AW); }
+    }
+    comps.push({n, sx, sy, sxx, syy, sxy});
+  }
+  const minPx = MIN_BLOB_PX/(SCALE*SCALE);
+  let best=null;
+  for(const c of comps){ if(c.n>=minPx && (!best || c.n>best.n)) best=c; }
+  if(!best) return null;
+  if(brushState && brushState.lastPos){
+    const px=brushState.lastPos.x*brushState.cal.faceWidthPx/SCALE, py=brushState.lastPos.y*brushState.cal.faceWidthPx/SCALE;
+    let near=null, nearD=1e9;
+    for(const c of comps){
+      if(c.n<best.n*0.3) continue;
+      const d=Math.hypot(c.sx/c.n-px, c.sy/c.n-py);
+      if(d<nearD){ nearD=d; near=c; }
+    }
+    if(near && nearD<30) best=near; // 30px(解析解像度)=60px(320換算)以内
+  }
+  const n=best.n, cx=best.sx/n*SCALE, cy=best.sy/n*SCALE;
+  const mx=best.sx/n, my=best.sy/n;
+  const mu20=best.sxx/n-mx*mx, mu02=best.syy/n-my*my, mu11=best.sxy/n-mx*my;
+  const angle = 0.5*Math.atan2(2*mu11, mu20-mu02)*180/Math.PI;
+  return {x:cx, y:cy, angle, pixels:n*SCALE*SCALE};
 }
 
 // 方向分類: 区間ごとに 横/縦/斜め、円は方向転回量から推定
@@ -156,14 +217,16 @@ let brushState=null;
 function newZoneStats(){ return {effective:0, stopped:0, distance:0, angles:[], strokes:0, speeds:[], dir:{yoko:0,tate:0,naname:0,en:0}, track:[]}; }
 
 async function startBrushing(timerOnly){
+  ensureAudio();
   const cal = calib() || defaultCalib();
+  try{ if(navigator.wakeLock) navigator.wakeLock.request("screen").then(wl=>{ if(brushState) brushState.wakeLock=wl; }).catch(()=>{}); }catch(e){}
   brushState = {
     timerOnly, cal,
     video: $("#brush-video"),
     zoneIdx:0, zoneStats: ZONES.map(newZoneStats),
     totalEffective:0, realStart: performance.now(), lastTs:null,
     positions: [], // {t, x(fw), y(fw)}
-    lastPos:null, lastDirAngle:null, turnAccum:0, turnWindowStart:0,
+    lastPos:null, lastDirAngle:null, turnSigned:0, lastTurnTs:performance.now(), lastVideoTime:-1, wakeLock:null,
     strokeAxisSign:0, strokeExtreme:0,
     raf:null, finished:false, stream:null,
   };
@@ -192,20 +255,27 @@ function currentSpeedFwPerSec(now){
   const cutoff=now-WINDOW_MS;
   let i=pos.length-1; while(i>0 && pos[i-1].t>=cutoff) i--;
   if(pos.length-i<2) return 0;
-  let d=0; for(let k=i+1;k<pos.length;k++){ d+=Math.hypot(pos[k].x-pos[k-1].x, pos[k].y-pos[k-1].y); }
+  let d=0; for(let k=i+1;k<pos.length;k++){ const seg=Math.hypot(pos[k].x-pos[k-1].x, pos[k].y-pos[k-1].y); if(seg<0.5) d+=seg; }
   const dt=(pos[pos.length-1].t-pos[i].t)/1000;
   return dt>0 ? d/dt : 0;
 }
 
 function tick(now){
   if(!brushState || brushState.finished) return;
-  const dtReal=(now-brushState.lastTs)/1000; brushState.lastTs=now;
+  const dtReal=Math.min(0.1,(now-brushState.lastTs)/1000); brushState.lastTs=now; // バックグラウンド復帰時の時間の飛びを防ぐ
   const zone=ZONES[brushState.zoneIdx];
   const zs=brushState.zoneStats[brushState.zoneIdx];
   let appropriate = brushState.timerOnly;
   let blob=null;
 
   if(!brushState.timerOnly){
+    const vt=brushState.video.currentTime;
+    if(vt===brushState.lastVideoTime){
+      // 同じ映像フレームの再解析はしない。前回の判定を引き継ぐ
+      appropriate = brushState.lastAppropriate ?? false;
+      blob = brushState.lastBlob;
+    } else {
+    brushState.lastVideoTime=vt;
     const ctx=$("#track-canvas").getContext("2d",{willReadFrequently:true});
     blob=analyzeFrame(ctx, brushState.cal);
     const dot=$("#blob-dot");
@@ -226,11 +296,14 @@ function tick(now){
           if(brushState.lastDirAngle!==null){
             let da=dirA-brushState.lastDirAngle;
             while(da>Math.PI)da-=2*Math.PI; while(da<-Math.PI)da+=2*Math.PI;
-            brushState.turnAccum+=Math.abs(da);
+            // 符号付きで足し、1秒の時定数で減衰させる。往復では打ち消し合い、円では一方向にたまる
+            const decay=Math.exp(-(now-brushState.lastTurnTs)/1000);
+            brushState.turnSigned=brushState.turnSigned*decay+da;
           }
+          brushState.lastTurnTs=now;
           brushState.lastDirAngle=dirA;
           let kind=classifySegment(dx,dy);
-          if(brushState.turnAccum>Math.PI*1.5){ kind="en"; brushState.turnAccum=0; }
+          if(Math.abs(brushState.turnSigned)>Math.PI*1.5){ kind="en"; brushState.turnSigned=0; }
           if(kind) zs.dir[kind]+=seg;
           // ストローク: 主に横方向の反転を数える（極値からの反転＋ヒステリシス）
           const axisVal = Math.abs(dx)>=Math.abs(dy)? nx : ny;
@@ -251,6 +324,9 @@ function tick(now){
       appropriate = spd>=SPEED_MIN && spd<=SPEED_MAX;
     } else {
       dot.hidden=true; appropriate=false; brushState.lastPos=null; brushState.lastDirAngle=null;
+      brushState.positions.length=0; // 見失いの後の跳びを速度に入れない
+    }
+    brushState.lastAppropriate=appropriate; brushState.lastBlob=blob;
     }
   }
 
@@ -301,6 +377,7 @@ function summarizeZone(zs, zone){
 function finishBrushing(){
   if(!brushState || brushState.finished) return;
   brushState.finished=true;
+  if(brushState.wakeLock){ try{ brushState.wakeLock.release(); }catch(e){} }
   cancelAnimationFrame(brushState.raf);
   stopStream(brushState.stream);
   const realSec=(performance.now()-brushState.realStart)/1000;
@@ -311,7 +388,7 @@ function finishBrushing(){
   const totalStrokes=zones.reduce((a,z)=>a+z.strokes,0);
   const nowD=new Date();
   const session={
-    id: nowD.toISOString(), date: nowD.toISOString().slice(0,10),
+    id: nowD.toISOString(), date: localDateStr(nowD),
     slot: nowD.getHours()<15 ? "asa":"yoru",
     effectiveSec:+brushState.totalEffective.toFixed(1), realSec:+realSec.toFixed(1),
     totalDistance:+totalDistance.toFixed(3),
@@ -369,23 +446,21 @@ function renderStartTotal(){
 }
 function streakDays(sessions){
   const days=new Set(sessions.map(s=>s.date));
-  let streak=0; const d=new Date();
-  // 今日まだ無ければ昨日から数える
-  const fmt=x=>x.toISOString().slice(0,10);
-  if(!days.has(fmt(d))) d.setDate(d.getDate()-1);
-  while(days.has(fmt(d))){ streak++; d.setDate(d.getDate()-1); }
+  let streak=0; let d=new Date();
+  if(!days.has(localDateStr(d))) d=addDays(d,-1);
+  while(days.has(localDateStr(d))){ streak++; d=addDays(d,-1); }
   return streak;
 }
 function renderHistory(){
   const sessions=loadJSON(LS_SESSIONS, []);
   $("#hist-total-distance").textContent=sessions.reduce((a,s)=>a+s.totalDistance,0).toFixed(2);
-  const weekAgo=new Date(); weekAgo.setDate(weekAgo.getDate()-7);
-  const weekSec=sessions.filter(s=>new Date(s.date)>=weekAgo).reduce((a,s)=>a+s.effectiveSec,0);
+  const weekStart=localDateStr(addDays(new Date(),-6));
+  const weekSec=sessions.filter(s=>s.date>=weekStart).reduce((a,s)=>a+s.effectiveSec,0);
   $("#hist-stats").innerHTML=`連続日数: <strong>${streakDays(sessions)}日</strong> / 今週の合計: ${weekSec.toFixed(0)}秒 / 全記録: ${sessions.length}回`;
   // 直近7日バー
   const chart=$("#hist-chart"); chart.innerHTML="";
   for(let i=6;i>=0;i--){
-    const d=new Date(); d.setDate(d.getDate()-i); const key=d.toISOString().slice(0,10);
+    const key=localDateStr(addDays(new Date(),-i));
     const sec=sessions.filter(s=>s.date===key).reduce((a,s)=>a+s.effectiveSec,0);
     const col=document.createElement("div"); col.className="bar-col";
     col.innerHTML=`<div class="bar" style="height:${Math.min(100, sec/240*100)}px"></div><small>${key.slice(5)}</small><small>${sec.toFixed(0)}秒</small>`;
@@ -395,6 +470,12 @@ function renderHistory(){
     [...sessions].reverse().slice(0,30).map(s=>`<tr><td>${s.date}</td><td>${s.slot==="asa"?"朝":"夜"}</td><td>${s.effectiveSec}秒</td><td>${s.totalDistance}</td></tr>`).join("")+"</table>" : "<p>まだ記録がありません</p>";
 }
 $("#btn-history").addEventListener("click", ()=>{ renderHistory(); show("screen-history"); });
+$("#btn-export").addEventListener("click", ()=>{
+  const data=JSON.stringify(loadJSON(LS_SESSIONS, []), null, 2);
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([data],{type:"application/json"}));
+  a.download="hamigaki-sessions.json"; a.click(); URL.revokeObjectURL(a.href);
+});
 $("#btn-result-history").addEventListener("click", ()=>{ renderHistory(); show("screen-history"); });
 
 updateCalibStatus(); renderStartTotal();

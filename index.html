@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#ff7eb6">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -31,6 +32,7 @@
   <div class="video-wrap">
     <video id="calib-video" autoplay playsinline muted></video>
     <div class="calib-frame"></div>
+    <div class="face-guide" id="face-guide"></div>
   </div>
   <canvas id="calib-canvas" width="320" height="240" hidden></canvas>
   <div class="row">
@@ -77,7 +79,7 @@
 <section id="screen-result" class="screen">
   <h2>おつかれさま！</h2>
   <div class="card" id="result-summary"></div>
-  <div class="card"><h3>ゾーンごと</h3><div id="result-zones"></div></div>
+  <details class="card" id="adult-details"><summary>おとな用：くわしい記録（ゾーンごと）</summary><div id="result-zones"></div></details>
   <div class="row">
     <button class="primary nav-start">スタートへ</button>
     <button id="btn-result-history" class="secondary">りれきを見る</button>
@@ -90,7 +92,7 @@
   <div class="card big"><p class="marathon-total">マラソン累計<br><strong id="hist-total-distance">0.00</strong> （顔幅=1）</p>
   <p id="hist-stats"></p></div>
   <div class="card"><h3>最近7日（有効時間・秒）</h3><div id="hist-chart" class="chart"></div></div>
-  <div class="card"><h3>記録</h3><div id="hist-list"></div></div>
+  <div class="card"><h3>記録</h3><div id="hist-list"></div><button id="btn-export" class="secondary">記録をファイルに書き出す</button></div>
   <button class="secondary nav-start">戻る</button>
 </section>
 </main>
