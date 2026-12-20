@@ -1,5 +1,7 @@
 # はみがきマラソン
 
+[![CI](https://github.com/ypsilonmeister/hamigaki-marathon/actions/workflows/ci.yml/badge.svg)](https://github.com/ypsilonmeister/hamigaki-marathon/actions/workflows/ci.yml)
+
 子ども向けの歯みがき支援アプリ。カメラで歯ブラシの色マーカーを追跡し、「適切に動かせていた時間」と移動距離を集計します。点数や磨き残しで責めない設計です。
 
 - 公開: GitHub Pages（HTTPS）
