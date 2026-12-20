@@ -201,7 +201,8 @@ function analyzeFrame(ctx, cal){
   const mx=best.sx/n, my=best.sy/n;
   const mu20=best.sxx/n-mx*mx, mu02=best.syy/n-my*my, mu11=best.sxy/n-mx*my;
   const angle = 0.5*Math.atan2(2*mu11, mu20-mu02)*180/Math.PI;
-  return {x:cx, y:cy, angle, pixels:n*SCALE*SCALE};
+  const elong = Math.sqrt((mu20-mu02)*(mu20-mu02)+4*mu11*mu11)/((mu20+mu02)||1);
+  return {x:cx, y:cy, angle, elong, pixels:n*SCALE*SCALE};
 }
 
 // 方向分類: 区間ごとに 横/縦/斜め、円は方向転回量から推定
@@ -215,7 +216,7 @@ function classifySegment(dx,dy){
 
 let brushState=null;
 let sessionSeq=0;
-function newZoneStats(){ return {effective:0, stopped:0, distance:0, effDistance:0, angles:[], strokes:0, speeds:[], dir:{yoko:0,tate:0,naname:0,en:0}, track:[]}; }
+function newZoneStats(){ return {effective:0, stopped:0, distance:0, effDistance:0, angleCos:0, angleSin:0, angleN:0, strokes:0, speeds:[], dir:{yoko:0,tate:0,naname:0,en:0}, track:[]}; }
 
 async function startBrushing(timerOnly){
   ensureAudio();
@@ -229,11 +230,12 @@ async function startBrushing(timerOnly){
     zoneIdx:0, zoneStats: ZONES.map(newZoneStats),
     totalEffective:0, realStart: performance.now(), lastTs:null,
     positions: [], // {t, x(fw), y(fw)}
-    lastPos:null, lastDirAngle:null, turnSigned:0, lastTurnTs:performance.now(), lastVideoTime:-1, lastFrameChangeTs:performance.now(), status:"searching", wakeLock:null,
+    lastPos:null, smoothPos:null, dirAnchor:null, lastDirAngle:null, turnSigned:0, lastTurnTs:performance.now(), lastVideoTime:-1, lastFrameChangeTs:performance.now(), lastSeenTs:0, stuckSince:null, wasAppropriate:false, status:"searching", wakeLock:null,
     strokeAxisSign:0, strokeExtreme:0,
     raf:null, finished:false, stream:null,
   };
   buildMouthMap();
+  const fg=$("#brush-face-guide"); if(fg) fg.style.width=(cal.faceWidthPx/FRAME_W*100)+"%";
   show("screen-brush");
   $("#paused-banner").hidden = timerOnly;
   if(!timerOnly){
@@ -260,15 +262,16 @@ async function startBrushing(timerOnly){
   brushState.raf=requestAnimationFrame(tick);
 }
 
-function currentSpeedFwPerSec(now){
-  // 直近 WINDOW_MS の移動距離 / 時間
+function currentMotion(now){
+  // 直近 WINDOW_MS の経路長ベース速度と、窓内の移動範囲（大振り判定用）
   const pos=brushState.positions;
   const cutoff=now-WINDOW_MS;
   let i=pos.length-1; while(i>0 && pos[i-1].t>=cutoff) i--;
-  if(pos.length-i<2) return 0;
-  let d=0; for(let k=i+1;k<pos.length;k++){ const seg=Math.hypot(pos[k].x-pos[k-1].x, pos[k].y-pos[k-1].y); if(seg<0.5) d+=seg; }
+  if(pos.length-i<2) return {speed:0, rangeX:0, rangeY:0};
+  let d=0, minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9;
+  for(let k=i;k<pos.length;k++){ minX=Math.min(minX,pos[k].x); maxX=Math.max(maxX,pos[k].x); minY=Math.min(minY,pos[k].y); maxY=Math.max(maxY,pos[k].y); if(k>i){ const seg=Math.hypot(pos[k].x-pos[k-1].x, pos[k].y-pos[k-1].y); if(seg<0.5) d+=seg; } }
   const dt=(pos[pos.length-1].t-pos[i].t)/1000;
-  return dt>0 ? d/dt : 0;
+  return {speed: dt>0? d/dt:0, rangeX:maxX-minX, rangeY:maxY-minY};
 }
 
 function tick(now){
@@ -297,8 +300,13 @@ function tick(now){
     blob=analyzeFrame(ctx, brushState.cal);
     const dot=$("#blob-dot");
     if(blob){
+      brushState.lastSeenTs=now;
       const fw=brushState.cal.faceWidthPx;
-      const nx=blob.x/fw, ny=blob.y/fw;
+      const rx=blob.x/fw, ry=blob.y/fw;
+      // 座標に EMA 平滑（重心ジッターの蓄積を抑える）
+      if(!brushState.smoothPos) brushState.smoothPos={x:rx,y:ry};
+      else { brushState.smoothPos.x+=0.45*(rx-brushState.smoothPos.x); brushState.smoothPos.y+=0.45*(ry-brushState.smoothPos.y); }
+      const nx=brushState.smoothPos.x, ny=brushState.smoothPos.y;
       dot.hidden=false;
       // 鏡像表示に合わせる
       dot.style.left = `${(1-blob.x/FRAME_W)*100}%`;
@@ -306,19 +314,23 @@ function tick(now){
       if(brushState.lastPos){
         const dx=nx-brushState.lastPos.x, dy=ny-brushState.lastPos.y;
         const seg=Math.hypot(dx,dy);
-        if(seg>0.001 && seg<0.5){ // 跳躍はノイズとして除外
+        if(seg>0.004 && seg<0.5){ // デッドバンド未満はノイズ、跳躍も除外
           zs.distance+=seg;
           const dirA=Math.atan2(dy,dx);
-          // 円判定: 方向転回の累積
-          if(brushState.lastDirAngle!==null){
-            let da=dirA-brushState.lastDirAngle;
-            while(da>Math.PI)da-=2*Math.PI; while(da<-Math.PI)da+=2*Math.PI;
-            // 符号付きで足し、1秒の時定数で減衰させる。往復では打ち消し合い、円では一方向にたまる
-            const decay=Math.exp(-(now-brushState.lastTurnTs)/1000);
-            brushState.turnSigned=brushState.turnSigned*decay+da;
+          // 円判定: 基準点から 0.025 顔幅以上動いたときだけ方向角を更新する（微小ブレの誤加算防止）
+          if(!brushState.dirAnchor) brushState.dirAnchor={x:brushState.lastPos.x, y:brushState.lastPos.y};
+          const adx=nx-brushState.dirAnchor.x, ady=ny-brushState.dirAnchor.y;
+          if(Math.hypot(adx,ady)>=0.025){
+            const anchorA=Math.atan2(ady,adx);
+            if(brushState.lastDirAngle!==null){
+              let da=anchorA-brushState.lastDirAngle;
+              while(da>Math.PI)da-=2*Math.PI; while(da<-Math.PI)da+=2*Math.PI;
+              const decay=Math.exp(-(now-brushState.lastTurnTs)/1000); // 実時間 dt で減衰
+              brushState.turnSigned=brushState.turnSigned*decay+da;
+            }
+            brushState.lastTurnTs=now; brushState.lastDirAngle=anchorA;
+            brushState.dirAnchor={x:nx, y:ny};
           }
-          brushState.lastTurnTs=now;
-          brushState.lastDirAngle=dirA;
           let kind=classifySegment(dx,dy);
           if(Math.abs(brushState.turnSigned)>Math.PI*1.5){ kind="en"; brushState.turnSigned=0; }
           if(kind) zs.dir[kind]+=seg;
@@ -335,15 +347,32 @@ function tick(now){
       brushState.lastPos={x:nx,y:ny};
       brushState.positions.push({t:now,x:nx,y:ny});
       if(brushState.positions.length>600) brushState.positions.splice(0, brushState.positions.length-600);
-      zs.angles.push(blob.angle);
-      const spd=currentSpeedFwPerSec(now);
-      zs.speeds.push(spd);
-      appropriate = spd>=SPEED_MIN && spd<=SPEED_MAX;
-      brushState.status = appropriate? "good" : (spd<SPEED_MIN? "still":"fast");
+      // 柄の傾き: 細長い塊のフレームだけ、軸データ (cos2θ, sin2θ) で積む
+      if(blob.elong>0.3){ const r2=blob.angle*2*Math.PI/180; zs.angleCos+=Math.cos(r2); zs.angleSin+=Math.sin(r2); zs.angleN++; }
+      const mo=currentMotion(now);
+      zs.speeds.push(mo.speed);
+      // ヒステリシス: 入る側は厳しく、維持する側は緩く。小刻みで速い動きは移動範囲が小さければ許す
+      const was=brushState.wasAppropriate;
+      const spdMin=was?0.10:0.18, spdMax=was?3.6:3.0;
+      const smallFast = mo.speed>spdMax && mo.speed<=5.0 && mo.rangeX<=0.35 && mo.rangeY<=0.35;
+      const wild = mo.rangeX>0.7 || mo.rangeY>0.7;
+      appropriate = mo.speed>=spdMin && (mo.speed<=spdMax || smallFast) && !wild;
+      brushState.wasAppropriate=appropriate;
+      brushState.status = appropriate? "good" : ((mo.speed<spdMin && !wild)? "still":"fast");
+      // 静止が2秒続いたら直前位置バイアスをリセット（誤ロックオンからの復帰）
+      if(mo.speed<SPEED_MIN){
+        if(brushState.stuckSince===null) brushState.stuckSince=now;
+        else if(now-brushState.stuckSince>2000){ brushState.lastPos=null; brushState.smoothPos=null; brushState.dirAnchor=null; brushState.positions.length=0; brushState.stuckSince=now; }
+      } else brushState.stuckSince=null;
     } else {
-      dot.hidden=true; appropriate=false; brushState.lastPos=null; brushState.lastDirAngle=null;
-      brushState.positions.length=0; // 見失いの後の跳びを速度に入れない
-      if(brushState.status!=="frozen") brushState.status="lost";
+      // 見失いホールド: 350ms 以内なら前回の判定を引き継ぐ（一瞬の手被りで途切れさせない）
+      if(brushState.lastSeenTs && now-brushState.lastSeenTs<350){
+        appropriate = brushState.lastAppropriate ?? false;
+      } else {
+        dot.hidden=true; appropriate=false; brushState.lastPos=null; brushState.smoothPos=null; brushState.dirAnchor=null; brushState.lastDirAngle=null;
+        brushState.positions.length=0;
+        if(brushState.status!=="frozen") brushState.status="lost";
+      }
     }
     brushState.lastAppropriate=appropriate; brushState.lastBlob=blob;
     }
@@ -392,7 +421,8 @@ function summarizeZone(zs, zone){
     id:zone.id, label:zone.label, effective:+zs.effective.toFixed(1), stopped:+zs.stopped.toFixed(1),
     distance:+zs.distance.toFixed(3), effDistance:+zs.effDistance.toFixed(3),
     direction:{yoko:pct("yoko"), tate:pct("tate"), naname:pct("naname"), en:pct("en")},
-    angleMedian: zs.angles.length? +median(zs.angles).toFixed(1): null,
+    angleMedian: zs.angleN? +(0.5*Math.atan2(zs.angleSin, zs.angleCos)*180/Math.PI).toFixed(1): null,
+    angleCos:+zs.angleCos.toFixed(2), angleSin:+zs.angleSin.toFixed(2), angleN:zs.angleN,
     strokes: zs.strokes,
     strokeHz: zs.effective>0? +(zs.strokes/zs.effective).toFixed(2):0,
     speedAvg: zs.speeds.length? +(zs.speeds.reduce((a,b)=>a+b,0)/zs.speeds.length).toFixed(2):0,
@@ -414,7 +444,7 @@ function finishBrushing(){
   const zones=brushState.zoneStats.map((zs,i)=>summarizeZone(zs, ZONES[i]));
   const totalDistance=zones.reduce((a,z)=>a+z.distance,0);
   const effectiveDistance=zones.reduce((a,z)=>a+(z.effDistance??z.distance),0);
-  const allAngles=brushState.zoneStats.flatMap(z=>z.angles);
+  const allCos=brushState.zoneStats.reduce((a,z)=>a+z.angleCos,0), allSin=brushState.zoneStats.reduce((a,z)=>a+z.angleSin,0), allAngleN=brushState.zoneStats.reduce((a,z)=>a+z.angleN,0);
   const allSpeeds=brushState.zoneStats.flatMap(z=>z.speeds);
   const totalStrokes=zones.reduce((a,z)=>a+z.strokes,0);
   const nowD=new Date();
@@ -424,14 +454,19 @@ function finishBrushing(){
     effectiveSec:+brushState.totalEffective.toFixed(1), realSec:+realSec.toFixed(1),
     totalDistance:+totalDistance.toFixed(3), effectiveDistance:+effectiveDistance.toFixed(3),
     completed: brushState.totalEffective>=TOTAL_SEC-0.5,
-    angleMedian: allAngles.length? +median(allAngles).toFixed(1):null,
+    angleMedian: allAngleN? +(0.5*Math.atan2(allSin, allCos)*180/Math.PI).toFixed(1):null,
     strokes: totalStrokes,
     speedAvg: allSpeeds.length? +(allSpeeds.reduce((a,b)=>a+b,0)/allSpeeds.length).toFixed(2):0,
     speedMax: allSpeeds.length? +Math.max(...allSpeeds).toFixed(2):0,
     timerOnly: brushState.timerOnly, zones,
   };
   const sessions=loadJSON(LS_SESSIONS, []); sessions.push(session);
-  const savedOk=saveJSON(LS_SESSIONS, sessions);
+  let savedOk=saveJSON(LS_SESSIONS, sessions);
+  if(!savedOk){
+    // 古い記録からゾーン詳細だけ落として（集計値は残す）再試行する
+    const pruned=sessions.map((x,i)=> i<sessions.length-1 ? {...x, zones:undefined} : x);
+    savedOk=saveJSON(LS_SESSIONS, pruned);
+  }
   if(!savedOk) session._saveFailed=true;
   saveJSON(LS_LAST_TRACK, brushState.positions.slice(-300));
   speak("おつかれさま！よくみがけたね");
@@ -506,6 +541,21 @@ function renderHistory(){
     [...sessions].reverse().slice(0,30).map(s=>`<tr><td>${s.date}</td><td>${s.slot==="asa"?"朝":"夜"}</td><td>${s.effectiveSec}秒${s.completed===false?"（途中）":""}</td><td>${(s.effectiveDistance??s.totalDistance)}</td></tr>`).join("")+"</table>" : "<p>まだ記録がありません</p>";
 }
 $("#btn-history").addEventListener("click", ()=>{ renderHistory(); show("screen-history"); });
+$("#btn-import").addEventListener("click", ()=>{ $("#import-file").click(); });
+$("#import-file").addEventListener("change", e=>{
+  const f=e.target.files[0]; if(!f) return;
+  f.text().then(t=>{
+    try{
+      const arr=JSON.parse(t); if(!Array.isArray(arr)) throw new Error("not array");
+      const cur=loadJSON(LS_SESSIONS, []); const ids=new Set(cur.map(x=>x.id));
+      let added=0; for(const x of arr){ if(x && x.id && !ids.has(x.id)){ cur.push(x); added++; } }
+      cur.sort((a,b)=>String(a.id).localeCompare(String(b.id)));
+      if(saveJSON(LS_SESSIONS, cur)){ alert(`${added}件の記録を取り込みました`); } else { alert("保存できませんでした"); }
+      renderHistory();
+    }catch(err){ alert("読み込めませんでした（書き出したファイルを選んでください）"); }
+    e.target.value="";
+  });
+});
 $("#btn-export").addEventListener("click", ()=>{
   const data=JSON.stringify(loadJSON(LS_SESSIONS, []), null, 2);
   const a=document.createElement("a");

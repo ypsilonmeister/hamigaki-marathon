@@ -31,3 +31,5 @@ input[type=range]{width:min(400px,80vw)}
 .face-guide{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:3px solid rgba(33,150,243,.85);border-radius:50%;pointer-events:none;aspect-ratio:0.78}
 details.card summary{cursor:pointer;font-weight:700;font-size:1.05rem}
 details.card{text-align:left}
+
+.brush-guide{opacity:.35}

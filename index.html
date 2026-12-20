@@ -56,6 +56,7 @@
     <div class="video-wrap">
       <video id="brush-video" autoplay playsinline muted></video>
       <canvas id="track-canvas" width="320" height="240" hidden></canvas>
+      <div class="face-guide brush-guide" id="brush-face-guide"></div>
       <div id="blob-dot" class="blob-dot" hidden></div>
       <div id="paused-banner" class="paused-banner" hidden>とまってるよ</div>
     </div>
@@ -92,7 +93,7 @@
   <div class="card big"><p class="marathon-total">マラソン累計<br><strong id="hist-total-distance">0.00</strong> （顔幅=1）</p>
   <p id="hist-stats"></p></div>
   <div class="card"><h3>最近7日（有効時間・秒）</h3><div id="hist-chart" class="chart"></div></div>
-  <div class="card"><h3>記録</h3><div id="hist-list"></div><button id="btn-export" class="secondary">記録をファイルに書き出す</button></div>
+  <div class="card"><h3>記録</h3><div id="hist-list"></div><button id="btn-export" class="secondary">記録をファイルに書き出す</button><button id="btn-import" class="secondary">記録を読み込む（復元）</button><input type="file" id="import-file" accept="application/json" hidden></div>
   <button class="secondary nav-start">戻る</button>
 </section>
 </main>
