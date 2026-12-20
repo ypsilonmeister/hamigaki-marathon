@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>はみがきマラソン</title>
+<meta name="theme-color" content="#ff7eb6">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><h1>🪥 はみがきマラソン</h1><p class="tagline">できた時間を あつめよう。映像はこの端末の中だけ。</p></header>
+<main>
+<!-- START -->
+<section id="screen-start" class="screen active">
+  <div class="card big">
+    <p class="marathon-total">これまでのマラソン<br><strong id="start-total-distance">0.00</strong> <span>（顔幅=1）</span></p>
+    <button id="btn-start" class="primary huge">はじめる</button>
+    <button id="btn-timer-mode" class="secondary">タイマーだけのモード</button>
+    <button id="btn-calibrate" class="secondary">歯ブラシの色を登録する</button>
+    <button id="btn-history" class="secondary">りれきを見る</button>
+    <p id="calib-status" class="note"></p>
+  </div>
+</section>
+
+<!-- CALIBRATION -->
+<section id="screen-calib" class="screen">
+  <h2>歯ブラシの色を登録</h2>
+  <p>枠の中に歯ブラシの柄（テープの色）を見せて、「色をとる」を押してください。</p>
+  <div class="video-wrap">
+    <video id="calib-video" autoplay playsinline muted></video>
+    <div class="calib-frame"></div>
+  </div>
+  <canvas id="calib-canvas" width="320" height="240" hidden></canvas>
+  <div class="row">
+    <button id="btn-sample" class="primary">色をとる</button>
+    <button id="btn-preset-pink" class="secondary">蛍光ピンクを使う</button>
+  </div>
+  <div id="sample-preview" class="sample-preview"></div>
+  <h3>顔の幅を合わせる</h3>
+  <p>顔の幅に合わせてスライダーを動かしてください。距離を「顔幅＝1」で数えるために使います。</p>
+  <input type="range" id="face-width-slider" min="80" max="300" value="150" step="2">
+  <p>顔幅: <span id="face-width-val">150</span> px（映像幅320px換算）</p>
+  <div class="row">
+    <button id="btn-calib-save" class="primary">保存して戻る</button>
+    <button class="secondary nav-start">戻る</button>
+  </div>
+</section>
+
+<!-- BRUSH -->
+<section id="screen-brush" class="screen">
+  <div class="brush-layout">
+    <div class="video-wrap">
+      <video id="brush-video" autoplay playsinline muted></video>
+      <canvas id="track-canvas" width="320" height="240" hidden></canvas>
+      <div id="blob-dot" class="blob-dot" hidden></div>
+      <div id="paused-banner" class="paused-banner" hidden>とまってるよ</div>
+    </div>
+    <div class="side">
+      <div class="ring-wrap">
+        <svg viewBox="0 0 120 120" class="ring">
+          <circle cx="60" cy="60" r="52" class="ring-bg"/>
+          <circle cx="60" cy="60" r="52" class="ring-fg" id="ring-fg"/>
+        </svg>
+        <div class="ring-center"><span id="time-left">2:00</span><small>できた時間</small></div>
+      </div>
+      <p id="zone-label" class="zone-label">表・右上のおくば</p>
+      <div id="mouth-map"></div>
+      <p id="live-stats" class="note"></p>
+      <button id="btn-finish-early" class="secondary">おわる</button>
+    </div>
+  </div>
+</section>
+
+<!-- RESULT -->
+<section id="screen-result" class="screen">
+  <h2>おつかれさま！</h2>
+  <div class="card" id="result-summary"></div>
+  <div class="card"><h3>ゾーンごと</h3><div id="result-zones"></div></div>
+  <div class="row">
+    <button class="primary nav-start">スタートへ</button>
+    <button id="btn-result-history" class="secondary">りれきを見る</button>
+  </div>
+</section>
+
+<!-- HISTORY -->
+<section id="screen-history" class="screen">
+  <h2>りれき</h2>
+  <div class="card big"><p class="marathon-total">マラソン累計<br><strong id="hist-total-distance">0.00</strong> （顔幅=1）</p>
+  <p id="hist-stats"></p></div>
+  <div class="card"><h3>最近7日（有効時間・秒）</h3><div id="hist-chart" class="chart"></div></div>
+  <div class="card"><h3>記録</h3><div id="hist-list"></div></div>
+  <button class="secondary nav-start">戻る</button>
+</section>
+</main>
+<footer><p>映像は外部に送りません・録画しません</p></footer>
+<script src="app.js"></script>
+<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});}</script>
+</body>
+</html>
