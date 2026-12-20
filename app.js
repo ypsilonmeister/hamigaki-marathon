@@ -500,7 +500,11 @@ function updateMouthMap(){
 
 // ---------- result / history ----------
 function renderResult(s){
-  $("#result-summary").innerHTML=`
+  const allSessions=loadJSON(LS_SESSIONS, []);
+  const totalAfter=marathonTotal(allSessions);
+  const totalBefore=totalAfter-(s.effectiveDistance??s.totalDistance);
+  const crossed=MILESTONES.filter(m=>totalBefore<m.at && totalAfter>=m.at);
+  $("#result-summary").innerHTML=(crossed.length?`<p style="font-size:1.2rem">🎉 ${crossed.map(m=>`${m.icon} ${m.name}`).join("、")} にとうちゃく！</p>`:"")+`
     <p>できた時間: <strong>${s.effectiveSec}秒</strong> / ${TOTAL_SEC}秒</p>
     <p>ほんとうにかかった時間: ${s.realSec}秒（とまっていた時間: ${(s.realSec-s.effectiveSec).toFixed(1)}秒）</p>
     <p>うごいた距離: <strong>${(s.effectiveDistance??s.totalDistance).toFixed(2)}</strong>（顔幅=1）${s.completed?"":"<br><span class='note'>今回は途中までの記録です</span>"}</p>
@@ -511,6 +515,43 @@ function renderResult(s){
     s.zones.map(z=>`<tr><td>${z.label}</td><td>${z.effective}秒</td><td>${z.stopped}秒</td><td>${z.distance}</td><td>${z.direction.yoko}/${z.direction.tate}/${z.direction.naname}/${z.direction.en}%</td><td>${z.angleMedian===null?"—":z.angleMedian+"°"}</td><td>${z.strokes}</td></tr>`).join("")+"</table>";
 }
 function marathonTotal(sessions){ return sessions.reduce((a,s)=>a+(s.effectiveDistance??s.totalDistance),0); }
+// 旅程マイルストーン（表示だけの到達地点。集める・失う要素は持たせない）
+const MILESTONES=[
+  {at:100, icon:"🏠", name:"おうちを出発"},
+  {at:500, icon:"🌳", name:"森に到着"},
+  {at:1000, icon:"🏔️", name:"山の頂上"},
+  {at:5000, icon:"🚀", name:"宇宙基地"},
+  {at:10000, icon:"🌙", name:"月面"},
+  {at:50000, icon:"🪐", name:"土星"},
+  {at:100000, icon:"🌌", name:"太陽系の外"},
+];
+function milestoneReachedDates(sessions){
+  // セッションを時系列に積み上げ、初めて到達した日を返す
+  const sorted=[...sessions].sort((a,b)=>String(a.id).localeCompare(String(b.id)));
+  const dates={}; let acc=0;
+  for(const x of sorted){ acc+=(x.effectiveDistance??x.totalDistance); for(const m of MILESTONES){ if(acc>=m.at && !(m.at in dates)) dates[m.at]=x.date; } }
+  return dates;
+}
+function renderJourney(sessions){
+  const el=$("#journey"); if(!el) return;
+  const total=marathonTotal(sessions);
+  const dates=milestoneReachedDates(sessions);
+  const next=MILESTONES.find(m=>total<m.at);
+  const prev=[...MILESTONES].reverse().find(m=>total>=m.at);
+  let html="";
+  if(next){
+    const base=prev?prev.at:0;
+    const pct=Math.min(100, Math.max(0,(total-base)/(next.at-base)*100));
+    html+=`<p>つぎは ${next.icon} <strong>${next.name}</strong>（あと ${(next.at-total).toFixed(1)})</p><div class="journey-bar"><div style="width:${pct.toFixed(1)}%"></div></div>`;
+  } else {
+    html+=`<p>🌌 太陽系の外まで到達しました！</p>`;
+  }
+  html+=`<ul class="journey-list">`+MILESTONES.map(m=>{
+    const reached=total>=m.at;
+    return `<li class="${reached?"reached":""}">${m.icon} ${m.name} <span class="note">${m.at}${reached&&dates[m.at]?` ・ ${dates[m.at]} とうちゃく`:""}</span></li>`;
+  }).join("")+`</ul>`;
+  el.innerHTML=html;
+}
 function renderStartTotal(){
   const sessions=loadJSON(LS_SESSIONS, []);
   $("#start-total-distance").textContent=marathonTotal(sessions).toFixed(2);
@@ -525,6 +566,7 @@ function streakDays(sessions){
 function renderHistory(){
   const sessions=loadJSON(LS_SESSIONS, []);
   $("#hist-total-distance").textContent=marathonTotal(sessions).toFixed(2);
+  renderJourney(sessions);
   const weekStart=localDateStr(addDays(new Date(),-6));
   const weekSec=sessions.filter(s=>s.date>=weekStart).reduce((a,s)=>a+s.effectiveSec,0);
   $("#hist-stats").innerHTML=`連続日数: <strong>${streakDays(sessions)}日</strong> / 今週の合計: ${weekSec.toFixed(0)}秒 / 全記録: ${sessions.length}回`;

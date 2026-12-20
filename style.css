@@ -33,3 +33,9 @@ details.card summary{cursor:pointer;font-weight:700;font-size:1.05rem}
 details.card{text-align:left}
 
 .brush-guide{opacity:.35}
+
+.journey-bar{height:16px;background:#ffe0ef;border-radius:999px;overflow:hidden;margin:8px 0}
+.journey-bar div{height:100%;background:#ff7eb6}
+.journey-list{list-style:none;padding:0;text-align:left;max-width:340px;margin:10px auto}
+.journey-list li{padding:6px 10px;border-radius:10px;color:#999}
+.journey-list li.reached{background:#e8f5e9;color:#222;font-weight:700}
