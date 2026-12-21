@@ -92,9 +92,9 @@ const { defaultCalib } = await import("../js/calibration.js");
 const { renderFrame } = await import("./scenarios.mjs");
 const X = { ZONES, TOTAL_SEC, localDateStr, addDays, marathonTotal, milestoneReachedDates, streakDays, classifySegment, sanitizeSessions };
 
-await check("ゾーンは14・合計120秒", () => {
+await check("ゾーンは14・合計180秒（3分）", () => {
   assert.equal(X.ZONES.length, 14);
-  assert.equal(X.TOTAL_SEC, 120);
+  assert.equal(X.TOTAL_SEC, 180);
 });
 await check("ゾーン順序は 面ごとに一周（表4→裏4→かみ合わせ4→前歯2）", () => {
   const surfaces = X.ZONES.map((z) => z.surface);
@@ -228,7 +228,7 @@ await check("stepMotion: 2秒静止で位置バイアスをリセット", () => 
 // ---- session ----
 await check("session: 繰り越し・最終ゾーンで completed・TOTAL_SEC 分で必ず完走（#5）", () => {
   const s = createSession({ timerOnly: true, cal: CAL, now: 0 });
-  accrue(s, 10.05, true);
+  accrue(s, 15.05, true);
   const ev = rollZones(s);
   assert.equal(ev.zoneChanged, true); assert.equal(s.zoneIdx, 1);
   assert.ok(Math.abs(s.zoneStats[1].effective - 0.05) < 1e-9, "余りが次ゾーンへ");
@@ -334,7 +334,7 @@ await check("brushing: 完走・途中終了のどちらも teardown が実質1�
   assert.equal(b.cam.log.stopped.length, 1); assert.equal(b.log.released, 1); assert.equal(b.log.caf, 1); assert.equal(b.log.results.length, 1);
   const c = makeBrushing();
   await c.ctl.start(true);
-  for (let i = 0; i < 8000 && c.ctl.state !== "idle"; i++) c.frame();
+  for (let i = 0; i < 12000 && c.ctl.state !== "idle"; i++) c.frame();
   assert.equal(c.ctl.state, "idle"); assert.equal(c.log.results[0].completed, true);
   assert.equal(c.log.released, 1); c.ctl.finish(); assert.equal(c.log.results.length, 1);
 });

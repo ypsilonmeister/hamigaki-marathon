@@ -1,6 +1,6 @@
 {
  "scenario": "B",
- "traceHash": "5cc72187cb70ea646170155a5090cc957cef3a492e077b1c25f5615890ca21ed",
+ "traceHash": "b168cfcac17ab6be3380152cbcc6dea8f4a308d7b159ba41e23f3412cfc57f71",
  "traceLength": 1197,
  "coarseTrace": [
   {
@@ -14,7 +14,7 @@
    "bannerHidden": false,
    "bannerText": "🪥 うごかしてみよう",
    "zoneLabel": "表・右上のおくば",
-   "timeLeft": "2:00"
+   "timeLeft": "3:00"
   },
   {
    "frame": 1,
@@ -27,20 +27,20 @@
    "bannerHidden": true,
    "bannerText": "🪥 うごかしてみよう",
    "zoneLabel": "表・右上のおくば",
-   "timeLeft": "1:59"
+   "timeLeft": "2:59"
   },
   {
-   "frame": 600,
-   "t": 10036.7,
+   "frame": 900,
+   "t": 15046.7,
    "status": "good",
    "appropriate": true,
    "dotHidden": false,
-   "dotLeft": "47.18750000000001%",
+   "dotLeft": "47.8125%",
    "dotTop": "49.583333333333336%",
    "bannerHidden": true,
    "bannerText": "🪥 うごかしてみよう",
    "zoneLabel": "表・左上のおくば",
-   "timeLeft": "1:49"
+   "timeLeft": "2:44"
   }
  ],
  "snapshot": {
@@ -51,40 +51,40 @@
   "status": "good",
   "zoneStats": [
    {
-    "effective": 10,
+    "effective": 15,
     "stopped": 0.0167,
-    "distance": 8.104914355832406,
-    "effDistance": 8.104914355832406,
-    "angleCos": 304,
+    "distance": 12.23499139324695,
+    "effDistance": 12.23499139324695,
+    "angleCos": 456,
     "angleSin": 0,
-    "angleN": 304,
-    "strokes": 60,
+    "angleN": 456,
+    "strokes": 90,
     "dir": {
-     "yoko": 8.104914355832406,
+     "yoko": 12.23499139324695,
      "tate": 0,
      "naname": 0,
      "en": 0
     },
-    "speedsLen": 304,
-    "speedsSum": 245.42108907351758
+    "speedsLen": 456,
+    "speedsSum": 370.0256623159297
    },
    {
-    "effective": 9.973200000000007,
+    "effective": 4.9731999999998475,
     "stopped": 0,
-    "distance": 8.15998135578661,
-    "effDistance": 8.15998135578661,
-    "angleCos": 302,
+    "distance": 4.029904318372077,
+    "effDistance": 4.029904318372077,
+    "angleCos": 150,
     "angleSin": 0,
-    "angleN": 302,
-    "strokes": 60,
+    "angleN": 150,
+    "strokes": 30,
     "dir": {
-     "yoko": 8.15998135578661,
+     "yoko": 4.029904318372077,
      "tate": 0,
      "naname": 0,
      "en": 0
     },
-    "speedsLen": 302,
-    "speedsSum": 247.2108269421455
+    "speedsLen": 150,
+    "speedsSum": 122.60625369973332
    },
    {
     "effective": 0,
@@ -322,10 +322,10 @@
    {
     "id": "omote-UR",
     "label": "表・右上のおくば",
-    "effective": 10,
+    "effective": 15,
     "stopped": 0,
-    "distance": 8.105,
-    "effDistance": 8.105,
+    "distance": 12.235,
+    "effDistance": 12.235,
     "direction": {
      "yoko": 100,
      "tate": 0,
@@ -333,21 +333,21 @@
      "en": 0
     },
     "angleMedian": 0,
-    "angleCos": 304,
+    "angleCos": 456,
     "angleSin": 0,
-    "angleN": 304,
-    "strokes": 60,
+    "angleN": 456,
+    "strokes": 90,
     "strokeHz": 6,
     "speedAvg": 0.81,
-    "speedMax": 0.88
+    "speedMax": 0.89
    },
    {
     "id": "omote-UL",
     "label": "表・左上のおくば",
-    "effective": 10,
+    "effective": 5,
     "stopped": 0,
-    "distance": 8.16,
-    "effDistance": 8.16,
+    "distance": 4.03,
+    "effDistance": 4.03,
     "direction": {
      "yoko": 100,
      "tate": 0,
@@ -355,13 +355,13 @@
      "en": 0
     },
     "angleMedian": 0,
-    "angleCos": 302,
+    "angleCos": 150,
     "angleSin": 0,
-    "angleN": 302,
-    "strokes": 60,
-    "strokeHz": 6.02,
+    "angleN": 150,
+    "strokes": 30,
+    "strokeHz": 6.03,
     "speedAvg": 0.82,
-    "speedMax": 0.89
+    "speedMax": 0.88
    },
    {
     "id": "omote-LL",
@@ -2144,12 +2144,12 @@
    "f": 880
   },
   {
-   "frame": 599,
+   "frame": 899,
    "ev": "beep",
    "f": 880
   },
   {
-   "frame": 599,
+   "frame": 899,
    "ev": "timeout",
    "ms": 130
   },

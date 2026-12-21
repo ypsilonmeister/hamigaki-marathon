@@ -39,3 +39,18 @@ details.card{text-align:left}
 .journey-list{list-style:none;padding:0;text-align:left;max-width:340px;margin:10px auto}
 .journey-list li{padding:6px 10px;border-radius:10px;color:#999}
 .journey-list li.reached{background:#e8f5e9;color:#222;font-weight:700}
+
+/* --- MacBook Air（1366x768・実効高さ約650px）でスクロールなしに収める --- */
+.video-wrap{width:min(640px,92vw,calc((100dvh - 250px)*4/3))}
+body:has(#screen-brush.active) header{display:none}
+#screen-brush.active{display:flex;flex-direction:column;height:100dvh;max-width:1240px;padding:8px}
+#screen-brush .brush-layout{flex:1;min-height:0;flex-wrap:nowrap;align-items:center;width:100%}
+#screen-brush .video-wrap{height:100%;width:auto;aspect-ratio:4/3;max-width:calc(100vw - 348px);flex:none;margin:0}
+#screen-brush .side{width:300px;flex:none;display:flex;flex-direction:column;justify-content:center;gap:2px;max-height:100%;overflow:hidden}
+#screen-brush .ring-wrap{width:148px;height:148px}
+#screen-brush .ring-center{font-size:1.45rem}
+#screen-brush .zone-label{margin:2px 0;font-size:1.15rem}
+#screen-brush #mouth-map{margin:4px 0;gap:4px}
+#screen-brush .zone-cell{padding:5px 2px;font-size:.68rem}
+#screen-brush #live-stats{margin:2px 0}
+#screen-brush #btn-finish-early{margin:2px auto;padding:8px 18px}

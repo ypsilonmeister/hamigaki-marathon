@@ -1,6 +1,6 @@
 {
  "scenario": "E",
- "traceHash": "d540e4303e1fb5c5463d85c26ce3564b24b9b8168e1243da16b41c6c934d153a",
+ "traceHash": "508cf5c70b9de457a34cba9b2d7a13fc25898411ff076f936c327cfe7e760243",
  "traceLength": 447,
  "coarseTrace": [
   {
@@ -14,7 +14,7 @@
    "bannerHidden": false,
    "bannerText": "🪥 うごかしてみよう",
    "zoneLabel": "表・右上のおくば",
-   "timeLeft": "2:00"
+   "timeLeft": "3:00"
   },
   {
    "frame": 1,
@@ -27,7 +27,7 @@
    "bannerHidden": true,
    "bannerText": "🪥 うごかしてみよう",
    "zoneLabel": "表・右上のおくば",
-   "timeLeft": "1:59"
+   "timeLeft": "2:59"
   },
   {
    "frame": 237,
@@ -40,7 +40,7 @@
    "bannerHidden": false,
    "bannerText": "📷 カメラをかくにんしているよ",
    "zoneLabel": "表・右上のおくば",
-   "timeLeft": "1:56"
+   "timeLeft": "2:56"
   },
   {
    "frame": 269,
@@ -53,7 +53,7 @@
    "bannerHidden": false,
    "bannerText": "🪥 うごかしてみよう",
    "zoneLabel": "表・右上のおくば",
-   "timeLeft": "1:56"
+   "timeLeft": "2:56"
   },
   {
    "frame": 271,
@@ -66,7 +66,7 @@
    "bannerHidden": true,
    "bannerText": "🪥 うごかしてみよう",
    "zoneLabel": "表・右上のおくば",
-   "timeLeft": "1:56"
+   "timeLeft": "2:56"
   }
  ],
  "snapshot": {

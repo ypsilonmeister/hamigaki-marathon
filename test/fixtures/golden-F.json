@@ -1,6 +1,6 @@
 {
  "scenario": "F",
- "traceHash": "2b0bc00b27128728af4c580c533a3daa37781bf463c10f2ff2b38a8a932a1522",
+ "traceHash": "19410a1b0ee9944c6faa03784c3ddf17aefee9d72d90745f90cbe4d26f5f03bc",
  "traceLength": 1796,
  "coarseTrace": [
   {
@@ -14,11 +14,11 @@
    "bannerHidden": true,
    "bannerText": "",
    "zoneLabel": "表・右上のおくば",
-   "timeLeft": "1:59"
+   "timeLeft": "2:59"
   },
   {
-   "frame": 599,
-   "t": 10020,
+   "frame": 899,
+   "t": 15030,
    "status": "searching",
    "appropriate": true,
    "dotHidden": false,
@@ -27,31 +27,18 @@
    "bannerHidden": true,
    "bannerText": "",
    "zoneLabel": "表・左上のおくば",
-   "timeLeft": "1:49"
-  },
-  {
-   "frame": 1198,
-   "t": 20023.3,
-   "status": "searching",
-   "appropriate": true,
-   "dotHidden": false,
-   "dotLeft": null,
-   "dotTop": null,
-   "bannerHidden": true,
-   "bannerText": "",
-   "zoneLabel": "表・左下のおくば",
-   "timeLeft": "1:39"
+   "timeLeft": "2:44"
   }
  ],
  "snapshot": {
-  "zoneIdx": 2,
+  "zoneIdx": 1,
   "totalEffective": 29.99319999999936,
   "completedAll": false,
   "timerOnly": true,
   "status": "searching",
   "zoneStats": [
    {
-    "effective": 10,
+    "effective": 15,
     "stopped": 0,
     "distance": 0,
     "effDistance": 0,
@@ -69,7 +56,7 @@
     "speedsSum": 0
    },
    {
-    "effective": 10,
+    "effective": 14.993199999999678,
     "stopped": 0,
     "distance": 0,
     "effDistance": 0,
@@ -87,7 +74,7 @@
     "speedsSum": 0
    },
    {
-    "effective": 9.993200000000012,
+    "effective": 0,
     "stopped": 0,
     "distance": 0,
     "effDistance": 0,
@@ -322,7 +309,7 @@
    {
     "id": "omote-UR",
     "label": "表・右上のおくば",
-    "effective": 10,
+    "effective": 15,
     "stopped": 0,
     "distance": 0,
     "effDistance": 0,
@@ -344,7 +331,7 @@
    {
     "id": "omote-UL",
     "label": "表・左上のおくば",
-    "effective": 10,
+    "effective": 15,
     "stopped": 0,
     "distance": 0,
     "effDistance": 0,
@@ -366,7 +353,7 @@
    {
     "id": "omote-LL",
     "label": "表・左下のおくば",
-    "effective": 10,
+    "effective": 0,
     "stopped": 0,
     "distance": 0,
     "effDistance": 0,
@@ -643,22 +630,12 @@
    "f": 880
   },
   {
-   "frame": 598,
+   "frame": 898,
    "ev": "beep",
    "f": 880
   },
   {
-   "frame": 598,
-   "ev": "timeout",
-   "ms": 130
-  },
-  {
-   "frame": 1197,
-   "ev": "beep",
-   "f": 880
-  },
-  {
-   "frame": 1197,
+   "frame": 898,
    "ev": "timeout",
    "ms": 130
   },

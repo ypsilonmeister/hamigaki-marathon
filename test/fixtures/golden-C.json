@@ -1,6 +1,6 @@
 {
  "scenario": "C",
- "traceHash": "865d5d190d43a63496bfe7a3a898d411edb1fd69bd5dd77295aae0cfe39602c7",
+ "traceHash": "de36ce7d5eca347a2b7fbc683da4eb2bf79aa9be13e9d7a3325182f3015af5aa",
  "traceLength": 579,
  "coarseTrace": [
   {
@@ -14,7 +14,7 @@
    "bannerHidden": false,
    "bannerText": "🪥 うごかしてみよう",
    "zoneLabel": "表・右上のおくば",
-   "timeLeft": "2:00"
+   "timeLeft": "3:00"
   },
   {
    "frame": 189,
@@ -27,7 +27,7 @@
    "bannerHidden": true,
    "bannerText": "🪥 うごかしてみよう",
    "zoneLabel": "表・右上のおくば",
-   "timeLeft": "1:59"
+   "timeLeft": "2:59"
   },
   {
    "frame": 397,
@@ -40,7 +40,7 @@
    "bannerHidden": false,
    "bannerText": "🐢 ゆっくりでいいよ",
    "zoneLabel": "表・右上のおくば",
-   "timeLeft": "1:56"
+   "timeLeft": "2:56"
   },
   {
    "frame": 416,
@@ -53,7 +53,7 @@
    "bannerHidden": true,
    "bannerText": "🐢 ゆっくりでいいよ",
    "zoneLabel": "表・右上のおくば",
-   "timeLeft": "1:56"
+   "timeLeft": "2:56"
   },
   {
    "frame": 426,
@@ -66,7 +66,7 @@
    "bannerHidden": false,
    "bannerText": "🐢 ゆっくりでいいよ",
    "zoneLabel": "表・右上のおくば",
-   "timeLeft": "1:56"
+   "timeLeft": "2:56"
   },
   {
    "frame": 444,
@@ -79,7 +79,7 @@
    "bannerHidden": true,
    "bannerText": "🐢 ゆっくりでいいよ",
    "zoneLabel": "表・右上のおくば",
-   "timeLeft": "1:56"
+   "timeLeft": "2:56"
   },
   {
    "frame": 456,
@@ -92,7 +92,7 @@
    "bannerHidden": false,
    "bannerText": "🐢 ゆっくりでいいよ",
    "zoneLabel": "表・右上のおくば",
-   "timeLeft": "1:56"
+   "timeLeft": "2:56"
   },
   {
    "frame": 474,
@@ -105,7 +105,7 @@
    "bannerHidden": true,
    "bannerText": "🐢 ゆっくりでいいよ",
    "zoneLabel": "表・右上のおくば",
-   "timeLeft": "1:56"
+   "timeLeft": "2:56"
   },
   {
    "frame": 486,
@@ -118,7 +118,7 @@
    "bannerHidden": false,
    "bannerText": "🐢 ゆっくりでいいよ",
    "zoneLabel": "表・右上のおくば",
-   "timeLeft": "1:55"
+   "timeLeft": "2:55"
   },
   {
    "frame": 505,
@@ -131,7 +131,7 @@
    "bannerHidden": true,
    "bannerText": "🐢 ゆっくりでいいよ",
    "zoneLabel": "表・右上のおくば",
-   "timeLeft": "1:55"
+   "timeLeft": "2:55"
   },
   {
    "frame": 515,
@@ -144,7 +144,7 @@
    "bannerHidden": false,
    "bannerText": "🐢 ゆっくりでいいよ",
    "zoneLabel": "表・右上のおくば",
-   "timeLeft": "1:55"
+   "timeLeft": "2:55"
   },
   {
    "frame": 535,
@@ -157,7 +157,7 @@
    "bannerHidden": true,
    "bannerText": "🐢 ゆっくりでいいよ",
    "zoneLabel": "表・右上のおくば",
-   "timeLeft": "1:55"
+   "timeLeft": "2:55"
   }
  ],
  "snapshot": {

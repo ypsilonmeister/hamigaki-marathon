@@ -1,6 +1,6 @@
 {
  "scenario": "D",
- "traceHash": "a9530217d246f78671664b403490f16c4d682988c1ca0e3e8101bf5e451875ef",
+ "traceHash": "fba2915b3de1bbe22fc4dbb72edebb6b10a25e04f968b9dd1d3c0de4c0480a69",
  "traceLength": 588,
  "coarseTrace": [
   {
@@ -14,7 +14,7 @@
    "bannerHidden": false,
    "bannerText": "🪥 うごかしてみよう",
    "zoneLabel": "表・右上のおくば",
-   "timeLeft": "2:00"
+   "timeLeft": "3:00"
   },
   {
    "frame": 1,
@@ -27,7 +27,7 @@
    "bannerHidden": true,
    "bannerText": "🪥 うごかしてみよう",
    "zoneLabel": "表・右上のおくば",
-   "timeLeft": "1:59"
+   "timeLeft": "2:59"
   },
   {
    "frame": 258,
@@ -40,7 +40,7 @@
    "bannerHidden": false,
    "bannerText": "👀 はぶらしをみせてね",
    "zoneLabel": "表・右上のおくば",
-   "timeLeft": "1:55"
+   "timeLeft": "2:55"
   },
   {
    "frame": 276,
@@ -53,7 +53,7 @@
    "bannerHidden": false,
    "bannerText": "🪥 うごかしてみよう",
    "zoneLabel": "表・右上のおくば",
-   "timeLeft": "1:55"
+   "timeLeft": "2:55"
   },
   {
    "frame": 278,
@@ -66,7 +66,7 @@
    "bannerHidden": true,
    "bannerText": "🪥 うごかしてみよう",
    "zoneLabel": "表・右上のおくば",
-   "timeLeft": "1:55"
+   "timeLeft": "2:55"
   }
  ],
  "snapshot": {

@@ -34,7 +34,7 @@ function build({ durSec, camera, markerFn, videoFn }) {
 }
 
 export function scenarios() {
-  const A = { id: "A", timerOnly: true, frames: build({ durSec: 125, camera: false }), finishAt: null };
+  const A = { id: "A", timerOnly: true, frames: build({ durSec: 185, camera: false }), finishAt: null };
   const B = { id: "B", timerOnly: false, frames: build({ durSec: 20, camera: true, markerFn: (s) => osc(s, 7.5, 3) }) };
   B.finishAt = B.frames.length - 1;
   const C = { id: "C", timerOnly: false, frames: build({ durSec: 12, camera: true, markerFn: (s) =>

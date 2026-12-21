@@ -8,17 +8,17 @@ export const ZONES = [];
     {id:"LR", label:"右下のおくば"},
   ];
   const surfaces = [
-    {id:"omote", label:"表", dur:10, speech:"表をみがくよ"},
-    {id:"ura", label:"裏", dur:10, speech:"つぎは裏だよ"},
-    {id:"kamu", label:"かみ合わせ面", dur:5, speech:"つぎは かみ合わせ面だよ"},
+    {id:"omote", label:"表", dur:15, speech:"表をみがくよ"},
+    {id:"ura", label:"裏", dur:15, speech:"つぎは裏だよ"},
+    {id:"kamu", label:"かみ合わせ面", dur:7.5, speech:"つぎは かみ合わせ面だよ"},
   ];
   for(const s of surfaces){
     for(const q of quads) ZONES.push({id:`${s.id}-${q.id}`, surface:s.id, surfaceLabel:s.label, quad:q.id, label:`${s.label}・${q.label}`, dur:s.dur, speech:s.speech, firstOfSurface: q===quads[0]});
   }
-  ZONES.push({id:"front-omote", surface:"front-omote", surfaceLabel:"前歯", label:"前歯・表", dur:10, speech:"つぎは前歯だよ", firstOfSurface:true});
-  ZONES.push({id:"front-ura", surface:"front-ura", surfaceLabel:"前歯", label:"前歯・裏", dur:10, speech:"つぎは前歯の裏だよ", firstOfSurface:true});
+  ZONES.push({id:"front-omote", surface:"front-omote", surfaceLabel:"前歯", label:"前歯・表", dur:15, speech:"つぎは前歯だよ", firstOfSurface:true});
+  ZONES.push({id:"front-ura", surface:"front-ura", surfaceLabel:"前歯", label:"前歯・裏", dur:15, speech:"つぎは前歯の裏だよ", firstOfSurface:true});
 })();
-// 合計確認: 4*10+4*10+4*5+10+10 = 120
+// 合計確認: 4*15+4*15+4*7.5+15+15 = 180（3分。2026-12-21 実使用を受けて2分→3分、配分は比例）
 export const TOTAL_SEC = ZONES.reduce((a,z)=>a+z.dur,0);
 
 // ---- 適切な動きのしきい値（顔幅/秒, DESIGN_NOTES.md）----
