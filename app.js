@@ -1,7 +1,7 @@
 // はみがきマラソン MVP — エントリ。依存を組み立て、ボタンにハンドラを結ぶだけ
 // 設計の要点は DESIGN_NOTES.md、モジュール構成は DESIGN_NOTES.md「モジュール構成と状態遷移」を参照
 import { LS_CALIB, LS_SESSIONS, FRAME_W } from "./js/config.js";
-import { sanitizeSessions, marathonTotal, mergeImported, crossedMilestones } from "./js/records.js";
+import { sanitizeSessions, marathonTotal, mergeImported, crossedMilestones, buildBackup, parseBackup } from "./js/records.js";
 import { defaultCalib } from "./js/calibration.js";
 import { storage } from "./js/storage.js";
 import * as camera from "./js/camera.js";
@@ -70,19 +70,23 @@ $("#import-file").addEventListener("change", e=>{
   const f=e.target.files[0]; if(!f) return;
   f.text().then(t=>{
     try{
-      const arr=JSON.parse(t); if(!Array.isArray(arr)) throw new Error("not array");
-      const {merged, added, skipped}=mergeImported(storage.loadJSON(LS_SESSIONS, []), arr);
-      if(storage.saveJSON(LS_SESSIONS, merged)){ alert(`${added}件の記録を取り込みました${skipped?`（形式が違う${skipped}件は除きました）`:""}`); } else { alert("保存できませんでした"); }
+      const parsed=parseBackup(JSON.parse(t)); if(!parsed) throw new Error("not backup");
+      const {merged, added, skipped}=mergeImported(storage.loadJSON(LS_SESSIONS, []), parsed.sessions);
+      let ok=storage.saveJSON(LS_SESSIONS, merged);
+      let calibMsg="";
+      if(ok && parsed.calibration){ ok=storage.saveJSON(LS_CALIB, parsed.calibration); if(ok){ calibMsg="色登録の設定も復元しました。"; updateCalibStatus(); } }
+      if(ok){ alert(`${added}件の記録を取り込みました${skipped?`（形式が違う${skipped}件は除きました）`:""}。${calibMsg}`); } else { alert("保存できませんでした"); }
       refreshHistory();
     }catch(err){ alert("読み込めませんでした（書き出したファイルを選んでください）"); }
     e.target.value="";
   });
 });
 $("#btn-export").addEventListener("click", ()=>{
-  const data=JSON.stringify(storage.loadJSON(LS_SESSIONS, []), null, 2);
+  const backup=buildBackup({sessions:storage.loadJSON(LS_SESSIONS, []), calibration:storage.loadJSON(LS_CALIB, null)}, new Date().toISOString());
+  const data=JSON.stringify(backup, null, 2);
   const a=document.createElement("a");
   a.href=URL.createObjectURL(new Blob([data],{type:"application/json"}));
-  a.download="hamigaki-sessions.json"; a.click(); URL.revokeObjectURL(a.href);
+  a.download="hamigaki-backup.json"; a.click(); URL.revokeObjectURL(a.href);
 });
 $("#btn-result-history").addEventListener("click", ()=>{ refreshHistory(); show("screen-history"); });
 

@@ -81,7 +81,7 @@ check("リポジトリに子どもの個人名を含めない", () => {
 // ---------- ロジックテスト（各モジュールを直接 import。DOM 不要） ----------
 const { ZONES, TOTAL_SEC } = await import("../js/config.js");
 const { localDateStr, addDays } = await import("../js/util.js");
-const { marathonTotal, milestoneReachedDates, streakDays, sanitizeSessions, mergeImported, crossedMilestones } = await import("../js/records.js");
+const { marathonTotal, milestoneReachedDates, streakDays, sanitizeSessions, mergeImported, crossedMilestones, buildBackup, parseBackup, validCalibration } = await import("../js/records.js");
 const { classifySegment, findBlob } = await import("../js/tracking.js");
 const { createMotionState, stepMotion } = await import("../js/motion.js");
 const { createSession, accrue, rollZones, advanceSession, buildSessionRecord } = await import("../js/session.js");
@@ -146,6 +146,16 @@ await check("方向分類", () => {
 
 // ---- records ----
 const rec = (id, d = 1) => ({ id, date: "2026-12-21", effectiveSec: 10, effectiveDistance: d });
+await check("バックアップ: 記録と設定をまとめ、旧形式（配列のみ）も復元でき、壊れた設定は落とす", () => {
+  const calib={h:330,s:0.65,v:0.9,hTol:25,sMin:0.3,vMin:0.5,faceWidthPx:210,updatedAt:"2026-12-21T00:00:00Z"};
+  const b=buildBackup({sessions:[rec("2026-12-21T05:00:00Z"), {id:"x"}], calibration:calib}, "2026-12-22T00:00:00Z");
+  assert.equal(b.sessions.length, 1); assert.equal(b.calibration.faceWidthPx, 210);
+  const p1=parseBackup(b); assert.equal(p1.legacy, false); assert.equal(p1.calibration.h, 330);
+  const p2=parseBackup([rec("2026-12-21T05:00:00Z")]); assert.equal(p2.legacy, true); assert.equal(p2.calibration, null);
+  assert.equal(parseBackup({foo:1}), null); assert.equal(parseBackup("x"), null);
+  assert.equal(validCalibration({h:"a",s:1,v:1,faceWidthPx:100}), null);
+  assert.equal(buildBackup({sessions:[], calibration:{bad:1}}, "t").calibration, null);
+});
 await check("mergeImported: ID重複（ファイル内重複含む）を落とし、不正件数を数え、時系列に並べる", () => {
   const { merged, added, skipped } = mergeImported([rec("2026-12-21T05:00:00Z")], [rec("2026-12-21T05:00:00Z"), rec("2026-12-21T03:00:00Z"), rec("2026-12-21T03:00:00Z"), { id: "x" }]);
   assert.equal(added, 1); assert.equal(skipped, 1);
