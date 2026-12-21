@@ -15,7 +15,6 @@ jobs:
           node-version: "22"
       - name: 構文チェック
         run: |
-          node --check app.js
-          node --check sw.js
+          for f in app.js sw.js js/*.js js/ui/*.js; do node --check "$f"; done
       - name: テスト
         run: node test/run-tests.mjs
