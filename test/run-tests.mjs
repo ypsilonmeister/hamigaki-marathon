@@ -34,6 +34,7 @@ check("index.html が参照するローカルファイルが実在する", () =>
 check("SW のキャッシュ削除が自前プレフィックス限定", () => {
   const sw = read("sw.js");
   assert.ok(sw.includes('startsWith("hamigaki-")'), "プレフィックス限定がありません");
+  assert.ok(sw.includes("res.ok"), "HTTPエラーでキャッシュを上書きしない仕組み（res.ok 判定）がありません");
 });
 check("リポジトリに子どもの個人名を含めない", () => {
   // 2026-12-21 の混入事故の再発防止ガード
@@ -76,7 +77,7 @@ const sandbox = {
 };
 sandbox.window = sandbox; sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
-const src = read("app.js") + "\n;globalThis.__x = { ZONES, TOTAL_SEC, localDateStr, addDays, marathonTotal, milestoneReachedDates, MILESTONES, streakDays, classifySegment };";
+const src = read("app.js") + "\n;globalThis.__x = { ZONES, TOTAL_SEC, localDateStr, addDays, marathonTotal, milestoneReachedDates, MILESTONES, streakDays, classifySegment, sanitizeSessions };";
 vm.runInContext(src, sandbox);
 const X = sandbox.__x;
 
@@ -113,6 +114,18 @@ check("連続日数は完走した日だけ数える", () => {
   const yesterday = X.localDateStr(X.addDays(new Date(), -1));
   assert.equal(X.streakDays([{ date: today, completed: true }, { date: yesterday, completed: false }]), 1);
   assert.equal(X.streakDays([{ date: today, completed: true }, { date: yesterday, completed: true }]), 2);
+});
+check("sanitizeSessions は不正な型を落とし、旧形式は復元できる（Issue #2）", () => {
+  const out = X.sanitizeSessions([
+    { id: "a", date: "2026-12-21", effectiveSec: 120, effectiveDistance: 10 },
+    { id: "b", date: "2026-12-21", effectiveSec: 120, effectiveDistance: "10" },
+    { id: "c", date: "2026-12-21", effectiveSec: 120, totalDistance: 7 },
+    { id: "d", date: "not-a-date", effectiveSec: 120, effectiveDistance: 3 },
+    { id: "", date: "2026-12-21", effectiveSec: 120, effectiveDistance: 3 },
+    null, "junk",
+  ]);
+  assert.deepEqual(out.map((x) => x.id), ["a", "c"]);
+  assert.equal(out[1].effectiveDistance, 7);
 });
 check("方向分類", () => {
   assert.equal(X.classifySegment(1, 0.1), "yoko");

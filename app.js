@@ -111,10 +111,19 @@ async function startVideo(videoEl){
 }
 function stopStream(s){ if(s) s.getTracks().forEach(t=>t.stop()); }
 
+let calibSeq=0;
 $("#btn-calibrate").addEventListener("click", async ()=>{
+  const myCalib=++calibSeq;
   show("screen-calib"); updateFaceGuide();
-  try{ calibStream = await startVideo($("#calib-video")); }
-  catch(e){ alert("カメラが使えませんでした。タイマーだけのモードを使ってください。"); show("screen-start"); }
+  try{
+    const stream = await startVideo($("#calib-video"));
+    if(myCalib!==calibSeq){ stopStream(stream); return; } // 画面を離れた後に届いたストリームは即停止
+    calibStream = stream;
+  }
+  catch(e){
+    if(myCalib!==calibSeq) return; // 古い要求の失敗で現在の画面を変えない
+    alert("カメラが使えませんでした。タイマーだけのモードを使ってください。"); show("screen-start");
+  }
 });
 function updateFaceGuide(){ const v=parseInt($("#face-width-slider").value,10); $("#face-guide").style.width=(v/FRAME_W*100)+"%"; }
 $("#face-width-slider").addEventListener("input", e=>{ $("#face-width-val").textContent=e.target.value; updateFaceGuide(); });
@@ -141,11 +150,11 @@ $("#btn-calib-save").addEventListener("click", ()=>{
   const prev=calib();
   const hsv = sampledHSV || (prev? [prev.h, prev.s, prev.v] : [330,0.65,0.9]);
   saveJSON(LS_CALIB, {h:hsv[0], s:hsv[1], v:hsv[2], hTol:25, sMin:Math.max(0.25, hsv[1]-0.35), vMin:Math.max(0.2, hsv[2]-0.4), faceWidthPx, updatedAt:new Date().toISOString()});
-  stopStream(calibStream); calibStream=null;
+  calibSeq++; stopStream(calibStream); calibStream=null;
   updateCalibStatus(); show("screen-start");
 });
 document.querySelectorAll(".nav-start").forEach(b=>b.addEventListener("click", ()=>{
-  stopStream(calibStream); calibStream=null; updateCalibStatus(); renderStartTotal(); show("screen-start");
+  calibSeq++; stopStream(calibStream); calibStream=null; updateCalibStatus(); renderStartTotal(); show("screen-start");
 }));
 
 // ---------- tracking ----------
@@ -222,7 +231,6 @@ async function startBrushing(timerOnly){
   ensureAudio();
   const mySession=++sessionSeq;
   const cal = calib() || defaultCalib();
-  try{ if(navigator.wakeLock) navigator.wakeLock.request("screen").then(wl=>{ if(brushState) brushState.wakeLock=wl; }).catch(()=>{}); }catch(e){}
   brushState = {
     sessionId: mySession, cancelled:false,
     timerOnly, cal,
@@ -234,6 +242,10 @@ async function startBrushing(timerOnly){
     strokeAxisSign:0, strokeExtreme:0,
     raf:null, finished:false, stream:null,
   };
+  try{ if(navigator.wakeLock) navigator.wakeLock.request("screen").then(wl=>{
+    if(!brushState || brushState.sessionId!==mySession || brushState.finished){ try{ wl.release(); }catch(e){} }
+    else brushState.wakeLock=wl;
+  }).catch(()=>{}); }catch(e){}
   buildMouthMap();
   const fg=$("#brush-face-guide"); if(fg) fg.style.width=(cal.faceWidthPx/FRAME_W*100)+"%";
   show("screen-brush");
@@ -269,7 +281,7 @@ function currentMotion(now){
   let i=pos.length-1; while(i>0 && pos[i-1].t>=cutoff) i--;
   if(pos.length-i<2) return {speed:0, rangeX:0, rangeY:0};
   let d=0, minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9;
-  for(let k=i;k<pos.length;k++){ minX=Math.min(minX,pos[k].x); maxX=Math.max(maxX,pos[k].x); minY=Math.min(minY,pos[k].y); maxY=Math.max(maxY,pos[k].y); if(k>i){ const seg=Math.hypot(pos[k].x-pos[k-1].x, pos[k].y-pos[k-1].y); if(seg<0.5) d+=seg; } }
+  for(let k=i;k<pos.length;k++){ minX=Math.min(minX,pos[k].x); maxX=Math.max(maxX,pos[k].x); minY=Math.min(minY,pos[k].y); maxY=Math.max(maxY,pos[k].y); if(k>i){ const seg=Math.hypot(pos[k].x-pos[k-1].x, pos[k].y-pos[k-1].y); if(seg>=0.004 && seg<0.5) d+=seg; } } // 距離と同じデッドバンド（微小な揺れを速度に積算しない）
   const dt=(pos[pos.length-1].t-pos[i].t)/1000;
   return {speed: dt>0? d/dt:0, rangeX:maxX-minX, rangeY:maxY-minY};
 }
@@ -403,13 +415,22 @@ function tick(now){
   $("#live-stats").textContent=`うごいた距離: ${brushState.zoneStats.reduce((a,z)=>a+z.effDistance,0).toFixed(2)}`;
   updateMouthMap();
 
-  // ゾーン進行
-  if(zs.effective>=zone.dur){
-    if(brushState.zoneIdx>=ZONES.length-1){ finishBrushing(); return; }
+  // ゾーン進行: 境界で余った時間は次のゾーンへ繰り越す（残り時間・ゾーン・完走を一致させる）
+  let guard=0;
+  while(zs.effective>=ZONES[brushState.zoneIdx].dur && guard++<ZONES.length){
+    const cur=ZONES[brushState.zoneIdx];
+    const carry=zs.effective-cur.dur;
+    zs.effective=cur.dur;
+    if(brushState.zoneIdx>=ZONES.length-1){ brushState.completedAll=true; finishBrushing(); return; }
     brushState.zoneIdx++;
+    const nzs=brushState.zoneStats[brushState.zoneIdx];
+    nzs.effective+=carry;
     const nz=ZONES[brushState.zoneIdx];
     beep(880,0.1); setTimeout(()=>beep(1174,0.12),130);
     if(nz.firstOfSurface) speak(nz.speech);
+    if(carry<=0) break;
+    // 繰り越し先のゾーン変数は次フレームから切り替わる。今フレームの残処理はここまで
+    break;
   }
   brushState.raf=requestAnimationFrame(tick);
 }
@@ -435,6 +456,7 @@ function finishBrushing(){
   brushState.finished=true; brushState.cancelled=true; sessionSeq++;
   // カメラ起動中など、まだ1フレームも進んでいない終了は記録しない
   if(brushState.totalEffective<=0 && !brushState.stream && !brushState.timerOnly){
+    if(brushState.wakeLock){ try{ brushState.wakeLock.release(); }catch(e){} }
     stopStream(brushState.stream); brushState=null; show("screen-start"); renderStartTotal(); return;
   }
   if(brushState.wakeLock){ try{ brushState.wakeLock.release(); }catch(e){} }
@@ -453,7 +475,7 @@ function finishBrushing(){
     slot: nowD.getHours()<15 ? "asa":"yoru",
     effectiveSec:+brushState.totalEffective.toFixed(1), realSec:+realSec.toFixed(1),
     totalDistance:+totalDistance.toFixed(3), effectiveDistance:+effectiveDistance.toFixed(3),
-    completed: brushState.totalEffective>=TOTAL_SEC-0.5,
+    completed: !!brushState.completedAll,
     angleMedian: allAngleN? +(0.5*Math.atan2(allSin, allCos)*180/Math.PI).toFixed(1):null,
     strokes: totalStrokes,
     speedAvg: allSpeeds.length? +(allSpeeds.reduce((a,b)=>a+b,0)/allSpeeds.length).toFixed(2):0,
@@ -500,7 +522,7 @@ function updateMouthMap(){
 
 // ---------- result / history ----------
 function renderResult(s){
-  const allSessions=loadJSON(LS_SESSIONS, []);
+  const allSessions=sanitizeSessions(loadJSON(LS_SESSIONS, []));
   const totalAfter=marathonTotal(allSessions);
   const totalBefore=totalAfter-(s.effectiveDistance??s.totalDistance);
   const crossed=MILESTONES.filter(m=>totalBefore<m.at && totalAfter>=m.at);
@@ -514,7 +536,25 @@ function renderResult(s){
   $("#result-zones").innerHTML = "<table><tr><th>ゾーン</th><th>できた</th><th>止まった</th><th>距離</th><th>方向 横/縦/斜/円</th><th>傾き</th><th>ストローク</th></tr>"+
     s.zones.map(z=>`<tr><td>${z.label}</td><td>${z.effective}秒</td><td>${z.stopped}秒</td><td>${z.distance}</td><td>${z.direction.yoko}/${z.direction.tate}/${z.direction.naname}/${z.direction.en}%</td><td>${z.angleMedian===null?"—":z.angleMedian+"°"}</td><td>${z.strokes}</td></tr>`).join("")+"</table>";
 }
-function marathonTotal(sessions){ return sessions.reduce((a,s)=>a+(s.effectiveDistance??s.totalDistance),0); }
+function marathonTotal(sessions){ return sessions.reduce((a,s)=>a+(Number(s.effectiveDistance??s.totalDistance)||0),0); }
+// 復元データ・保存済みデータの検証。壊れた記録は落とし、正しいものだけ残す（旧形式 totalDistance のみも可）
+function sanitizeSessions(arr){
+  if(!Array.isArray(arr)) return [];
+  const out=[];
+  for(const x of arr){
+    if(!x || typeof x!=="object") continue;
+    if(typeof x.id!=="string" || !x.id) continue;
+    if(typeof x.date!=="string" || !/^\d{4}-\d{2}-\d{2}$/.test(x.date)) continue;
+    const num=(v)=> (typeof v==="number" && Number.isFinite(v) && v>=0) ? v : null;
+    const eff=num(x.effectiveSec), real=num(x.realSec);
+    const effD=num(x.effectiveDistance), totD=num(x.totalDistance);
+    if(eff===null || (effD===null && totD===null)) continue;
+    out.push({...x, effectiveSec:eff, realSec: real??eff, effectiveDistance: effD??totD, totalDistance: totD??effD,
+      slot: x.slot==="yoru"?"yoru":"asa", completed: x.completed===false?false:true,
+      zones: Array.isArray(x.zones)? x.zones.filter(z=>z && typeof z==="object" && typeof z.label==="string").map(z=>({...z, label:z.label.slice(0,40)})) : undefined});
+  }
+  return out;
+}
 // 旅程マイルストーン（表示だけの到達地点。集める・失う要素は持たせない）
 const MILESTONES=[
   {at:100, icon:"🏠", name:"おうちを出発"},
@@ -553,7 +593,7 @@ function renderJourney(sessions){
   el.innerHTML=html;
 }
 function renderStartTotal(){
-  const sessions=loadJSON(LS_SESSIONS, []);
+  const sessions=sanitizeSessions(loadJSON(LS_SESSIONS, []));
   $("#start-total-distance").textContent=marathonTotal(sessions).toFixed(2);
 }
 function streakDays(sessions){
@@ -564,7 +604,7 @@ function streakDays(sessions){
   return streak;
 }
 function renderHistory(){
-  const sessions=loadJSON(LS_SESSIONS, []);
+  const sessions=sanitizeSessions(loadJSON(LS_SESSIONS, []));
   $("#hist-total-distance").textContent=marathonTotal(sessions).toFixed(2);
   renderJourney(sessions);
   const weekStart=localDateStr(addDays(new Date(),-6));
@@ -589,10 +629,12 @@ $("#import-file").addEventListener("change", e=>{
   f.text().then(t=>{
     try{
       const arr=JSON.parse(t); if(!Array.isArray(arr)) throw new Error("not array");
-      const cur=loadJSON(LS_SESSIONS, []); const ids=new Set(cur.map(x=>x.id));
-      let added=0; for(const x of arr){ if(x && x.id && !ids.has(x.id)){ cur.push(x); added++; } }
+      const valid=sanitizeSessions(arr);
+      const skipped=arr.length-valid.length;
+      const cur=sanitizeSessions(loadJSON(LS_SESSIONS, [])); const ids=new Set(cur.map(x=>x.id));
+      let added=0; for(const x of valid){ if(!ids.has(x.id)){ ids.add(x.id); cur.push(x); added++; } } // ファイル内重複もここで落ちる
       cur.sort((a,b)=>String(a.id).localeCompare(String(b.id)));
-      if(saveJSON(LS_SESSIONS, cur)){ alert(`${added}件の記録を取り込みました`); } else { alert("保存できませんでした"); }
+      if(saveJSON(LS_SESSIONS, cur)){ alert(`${added}件の記録を取り込みました${skipped?`（形式が違う${skipped}件は除きました）`:""}`); } else { alert("保存できませんでした"); }
       renderHistory();
     }catch(err){ alert("読み込めませんでした（書き出したファイルを選んでください）"); }
     e.target.value="";
