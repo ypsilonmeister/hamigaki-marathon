@@ -1,0 +1,967 @@
+{
+ "scenario": "A",
+ "traceHash": "a895c0fa822141750937457b99747427e6bd7ce5a0f5267e52f3da0345eb657d",
+ "traceLength": 7186,
+ "coarseTrace": [
+  {
+   "frame": 0,
+   "t": 16.7,
+   "status": "searching",
+   "appropriate": true,
+   "dotHidden": false,
+   "dotLeft": null,
+   "dotTop": null,
+   "bannerHidden": true,
+   "bannerText": "",
+   "zoneLabel": "表・右上のおくば",
+   "timeLeft": "1:59"
+  },
+  {
+   "frame": 599,
+   "t": 10020,
+   "status": "searching",
+   "appropriate": true,
+   "dotHidden": false,
+   "dotLeft": null,
+   "dotTop": null,
+   "bannerHidden": true,
+   "bannerText": "",
+   "zoneLabel": "表・左上のおくば",
+   "timeLeft": "1:49"
+  },
+  {
+   "frame": 1198,
+   "t": 20023.3,
+   "status": "searching",
+   "appropriate": true,
+   "dotHidden": false,
+   "dotLeft": null,
+   "dotTop": null,
+   "bannerHidden": true,
+   "bannerText": "",
+   "zoneLabel": "表・左下のおくば",
+   "timeLeft": "1:39"
+  },
+  {
+   "frame": 1797,
+   "t": 30026.6,
+   "status": "searching",
+   "appropriate": true,
+   "dotHidden": false,
+   "dotLeft": null,
+   "dotTop": null,
+   "bannerHidden": true,
+   "bannerText": "",
+   "zoneLabel": "表・右下のおくば",
+   "timeLeft": "1:29"
+  },
+  {
+   "frame": 2396,
+   "t": 40029.9,
+   "status": "searching",
+   "appropriate": true,
+   "dotHidden": false,
+   "dotLeft": null,
+   "dotTop": null,
+   "bannerHidden": true,
+   "bannerText": "",
+   "zoneLabel": "裏・右上のおくば",
+   "timeLeft": "1:19"
+  },
+  {
+   "frame": 2995,
+   "t": 50033.2,
+   "status": "searching",
+   "appropriate": true,
+   "dotHidden": false,
+   "dotLeft": null,
+   "dotTop": null,
+   "bannerHidden": true,
+   "bannerText": "",
+   "zoneLabel": "裏・左上のおくば",
+   "timeLeft": "1:09"
+  },
+  {
+   "frame": 3593,
+   "t": 60019.8,
+   "status": "searching",
+   "appropriate": true,
+   "dotHidden": false,
+   "dotLeft": null,
+   "dotTop": null,
+   "bannerHidden": true,
+   "bannerText": "",
+   "zoneLabel": "裏・左下のおくば",
+   "timeLeft": "0:59"
+  },
+  {
+   "frame": 4192,
+   "t": 70023.1,
+   "status": "searching",
+   "appropriate": true,
+   "dotHidden": false,
+   "dotLeft": null,
+   "dotTop": null,
+   "bannerHidden": true,
+   "bannerText": "",
+   "zoneLabel": "裏・右下のおくば",
+   "timeLeft": "0:49"
+  },
+  {
+   "frame": 4791,
+   "t": 80026.4,
+   "status": "searching",
+   "appropriate": true,
+   "dotHidden": false,
+   "dotLeft": null,
+   "dotTop": null,
+   "bannerHidden": true,
+   "bannerText": "",
+   "zoneLabel": "かみ合わせ面・右上のおくば",
+   "timeLeft": "0:39"
+  },
+  {
+   "frame": 5090,
+   "t": 85019.7,
+   "status": "searching",
+   "appropriate": true,
+   "dotHidden": false,
+   "dotLeft": null,
+   "dotTop": null,
+   "bannerHidden": true,
+   "bannerText": "",
+   "zoneLabel": "かみ合わせ面・左上のおくば",
+   "timeLeft": "0:34"
+  },
+  {
+   "frame": 5390,
+   "t": 90029.7,
+   "status": "searching",
+   "appropriate": true,
+   "dotHidden": false,
+   "dotLeft": null,
+   "dotTop": null,
+   "bannerHidden": true,
+   "bannerText": "",
+   "zoneLabel": "かみ合わせ面・左下のおくば",
+   "timeLeft": "0:29"
+  },
+  {
+   "frame": 5689,
+   "t": 95023,
+   "status": "searching",
+   "appropriate": true,
+   "dotHidden": false,
+   "dotLeft": null,
+   "dotTop": null,
+   "bannerHidden": true,
+   "bannerText": "",
+   "zoneLabel": "かみ合わせ面・右下のおくば",
+   "timeLeft": "0:24"
+  },
+  {
+   "frame": 5989,
+   "t": 100033,
+   "status": "searching",
+   "appropriate": true,
+   "dotHidden": false,
+   "dotLeft": null,
+   "dotTop": null,
+   "bannerHidden": true,
+   "bannerText": "",
+   "zoneLabel": "前歯・表",
+   "timeLeft": "0:19"
+  },
+  {
+   "frame": 6587,
+   "t": 110019.6,
+   "status": "searching",
+   "appropriate": true,
+   "dotHidden": false,
+   "dotLeft": null,
+   "dotTop": null,
+   "bannerHidden": true,
+   "bannerText": "",
+   "zoneLabel": "前歯・裏",
+   "timeLeft": "0:09"
+  },
+  {
+   "frame": 7185,
+   "t": 120006.2,
+   "dotHidden": false,
+   "dotLeft": null,
+   "dotTop": null,
+   "bannerHidden": true,
+   "bannerText": "",
+   "zoneLabel": "前歯・裏",
+   "timeLeft": "0:00"
+  }
+ ],
+ "snapshot": {
+  "zoneIdx": 13,
+  "totalEffective": 120.00620000001472,
+  "completedAll": true,
+  "timerOnly": true,
+  "status": "searching",
+  "zoneStats": [
+   {
+    "effective": 10,
+    "stopped": 0,
+    "distance": 0,
+    "effDistance": 0,
+    "angleCos": 0,
+    "angleSin": 0,
+    "angleN": 0,
+    "strokes": 0,
+    "dir": {
+     "yoko": 0,
+     "tate": 0,
+     "naname": 0,
+     "en": 0
+    },
+    "speedsLen": 0,
+    "speedsSum": 0
+   },
+   {
+    "effective": 10,
+    "stopped": 0,
+    "distance": 0,
+    "effDistance": 0,
+    "angleCos": 0,
+    "angleSin": 0,
+    "angleN": 0,
+    "strokes": 0,
+    "dir": {
+     "yoko": 0,
+     "tate": 0,
+     "naname": 0,
+     "en": 0
+    },
+    "speedsLen": 0,
+    "speedsSum": 0
+   },
+   {
+    "effective": 10,
+    "stopped": 0,
+    "distance": 0,
+    "effDistance": 0,
+    "angleCos": 0,
+    "angleSin": 0,
+    "angleN": 0,
+    "strokes": 0,
+    "dir": {
+     "yoko": 0,
+     "tate": 0,
+     "naname": 0,
+     "en": 0
+    },
+    "speedsLen": 0,
+    "speedsSum": 0
+   },
+   {
+    "effective": 10,
+    "stopped": 0,
+    "distance": 0,
+    "effDistance": 0,
+    "angleCos": 0,
+    "angleSin": 0,
+    "angleN": 0,
+    "strokes": 0,
+    "dir": {
+     "yoko": 0,
+     "tate": 0,
+     "naname": 0,
+     "en": 0
+    },
+    "speedsLen": 0,
+    "speedsSum": 0
+   },
+   {
+    "effective": 10,
+    "stopped": 0,
+    "distance": 0,
+    "effDistance": 0,
+    "angleCos": 0,
+    "angleSin": 0,
+    "angleN": 0,
+    "strokes": 0,
+    "dir": {
+     "yoko": 0,
+     "tate": 0,
+     "naname": 0,
+     "en": 0
+    },
+    "speedsLen": 0,
+    "speedsSum": 0
+   },
+   {
+    "effective": 10,
+    "stopped": 0,
+    "distance": 0,
+    "effDistance": 0,
+    "angleCos": 0,
+    "angleSin": 0,
+    "angleN": 0,
+    "strokes": 0,
+    "dir": {
+     "yoko": 0,
+     "tate": 0,
+     "naname": 0,
+     "en": 0
+    },
+    "speedsLen": 0,
+    "speedsSum": 0
+   },
+   {
+    "effective": 10,
+    "stopped": 0,
+    "distance": 0,
+    "effDistance": 0,
+    "angleCos": 0,
+    "angleSin": 0,
+    "angleN": 0,
+    "strokes": 0,
+    "dir": {
+     "yoko": 0,
+     "tate": 0,
+     "naname": 0,
+     "en": 0
+    },
+    "speedsLen": 0,
+    "speedsSum": 0
+   },
+   {
+    "effective": 10,
+    "stopped": 0,
+    "distance": 0,
+    "effDistance": 0,
+    "angleCos": 0,
+    "angleSin": 0,
+    "angleN": 0,
+    "strokes": 0,
+    "dir": {
+     "yoko": 0,
+     "tate": 0,
+     "naname": 0,
+     "en": 0
+    },
+    "speedsLen": 0,
+    "speedsSum": 0
+   },
+   {
+    "effective": 5,
+    "stopped": 0,
+    "distance": 0,
+    "effDistance": 0,
+    "angleCos": 0,
+    "angleSin": 0,
+    "angleN": 0,
+    "strokes": 0,
+    "dir": {
+     "yoko": 0,
+     "tate": 0,
+     "naname": 0,
+     "en": 0
+    },
+    "speedsLen": 0,
+    "speedsSum": 0
+   },
+   {
+    "effective": 5,
+    "stopped": 0,
+    "distance": 0,
+    "effDistance": 0,
+    "angleCos": 0,
+    "angleSin": 0,
+    "angleN": 0,
+    "strokes": 0,
+    "dir": {
+     "yoko": 0,
+     "tate": 0,
+     "naname": 0,
+     "en": 0
+    },
+    "speedsLen": 0,
+    "speedsSum": 0
+   },
+   {
+    "effective": 5,
+    "stopped": 0,
+    "distance": 0,
+    "effDistance": 0,
+    "angleCos": 0,
+    "angleSin": 0,
+    "angleN": 0,
+    "strokes": 0,
+    "dir": {
+     "yoko": 0,
+     "tate": 0,
+     "naname": 0,
+     "en": 0
+    },
+    "speedsLen": 0,
+    "speedsSum": 0
+   },
+   {
+    "effective": 5,
+    "stopped": 0,
+    "distance": 0,
+    "effDistance": 0,
+    "angleCos": 0,
+    "angleSin": 0,
+    "angleN": 0,
+    "strokes": 0,
+    "dir": {
+     "yoko": 0,
+     "tate": 0,
+     "naname": 0,
+     "en": 0
+    },
+    "speedsLen": 0,
+    "speedsSum": 0
+   },
+   {
+    "effective": 10,
+    "stopped": 0,
+    "distance": 0,
+    "effDistance": 0,
+    "angleCos": 0,
+    "angleSin": 0,
+    "angleN": 0,
+    "strokes": 0,
+    "dir": {
+     "yoko": 0,
+     "tate": 0,
+     "naname": 0,
+     "en": 0
+    },
+    "speedsLen": 0,
+    "speedsSum": 0
+   },
+   {
+    "effective": 10,
+    "stopped": 0,
+    "distance": 0,
+    "effDistance": 0,
+    "angleCos": 0,
+    "angleSin": 0,
+    "angleN": 0,
+    "strokes": 0,
+    "dir": {
+     "yoko": 0,
+     "tate": 0,
+     "naname": 0,
+     "en": 0
+    },
+    "speedsLen": 0,
+    "speedsSum": 0
+   }
+  ]
+ },
+ "record": {
+  "id": "2026-12-20T22:00:00.000Z",
+  "date": "2026-12-21",
+  "slot": "asa",
+  "effectiveSec": 120,
+  "realSec": 120,
+  "totalDistance": 0,
+  "effectiveDistance": 0,
+  "completed": true,
+  "angleMedian": null,
+  "strokes": 0,
+  "speedAvg": 0,
+  "speedMax": 0,
+  "timerOnly": true,
+  "zones": [
+   {
+    "id": "omote-UR",
+    "label": "表・右上のおくば",
+    "effective": 10,
+    "stopped": 0,
+    "distance": 0,
+    "effDistance": 0,
+    "direction": {
+     "yoko": 0,
+     "tate": 0,
+     "naname": 0,
+     "en": 0
+    },
+    "angleMedian": null,
+    "angleCos": 0,
+    "angleSin": 0,
+    "angleN": 0,
+    "strokes": 0,
+    "strokeHz": 0,
+    "speedAvg": 0,
+    "speedMax": 0
+   },
+   {
+    "id": "omote-UL",
+    "label": "表・左上のおくば",
+    "effective": 10,
+    "stopped": 0,
+    "distance": 0,
+    "effDistance": 0,
+    "direction": {
+     "yoko": 0,
+     "tate": 0,
+     "naname": 0,
+     "en": 0
+    },
+    "angleMedian": null,
+    "angleCos": 0,
+    "angleSin": 0,
+    "angleN": 0,
+    "strokes": 0,
+    "strokeHz": 0,
+    "speedAvg": 0,
+    "speedMax": 0
+   },
+   {
+    "id": "omote-LL",
+    "label": "表・左下のおくば",
+    "effective": 10,
+    "stopped": 0,
+    "distance": 0,
+    "effDistance": 0,
+    "direction": {
+     "yoko": 0,
+     "tate": 0,
+     "naname": 0,
+     "en": 0
+    },
+    "angleMedian": null,
+    "angleCos": 0,
+    "angleSin": 0,
+    "angleN": 0,
+    "strokes": 0,
+    "strokeHz": 0,
+    "speedAvg": 0,
+    "speedMax": 0
+   },
+   {
+    "id": "omote-LR",
+    "label": "表・右下のおくば",
+    "effective": 10,
+    "stopped": 0,
+    "distance": 0,
+    "effDistance": 0,
+    "direction": {
+     "yoko": 0,
+     "tate": 0,
+     "naname": 0,
+     "en": 0
+    },
+    "angleMedian": null,
+    "angleCos": 0,
+    "angleSin": 0,
+    "angleN": 0,
+    "strokes": 0,
+    "strokeHz": 0,
+    "speedAvg": 0,
+    "speedMax": 0
+   },
+   {
+    "id": "ura-UR",
+    "label": "裏・右上のおくば",
+    "effective": 10,
+    "stopped": 0,
+    "distance": 0,
+    "effDistance": 0,
+    "direction": {
+     "yoko": 0,
+     "tate": 0,
+     "naname": 0,
+     "en": 0
+    },
+    "angleMedian": null,
+    "angleCos": 0,
+    "angleSin": 0,
+    "angleN": 0,
+    "strokes": 0,
+    "strokeHz": 0,
+    "speedAvg": 0,
+    "speedMax": 0
+   },
+   {
+    "id": "ura-UL",
+    "label": "裏・左上のおくば",
+    "effective": 10,
+    "stopped": 0,
+    "distance": 0,
+    "effDistance": 0,
+    "direction": {
+     "yoko": 0,
+     "tate": 0,
+     "naname": 0,
+     "en": 0
+    },
+    "angleMedian": null,
+    "angleCos": 0,
+    "angleSin": 0,
+    "angleN": 0,
+    "strokes": 0,
+    "strokeHz": 0,
+    "speedAvg": 0,
+    "speedMax": 0
+   },
+   {
+    "id": "ura-LL",
+    "label": "裏・左下のおくば",
+    "effective": 10,
+    "stopped": 0,
+    "distance": 0,
+    "effDistance": 0,
+    "direction": {
+     "yoko": 0,
+     "tate": 0,
+     "naname": 0,
+     "en": 0
+    },
+    "angleMedian": null,
+    "angleCos": 0,
+    "angleSin": 0,
+    "angleN": 0,
+    "strokes": 0,
+    "strokeHz": 0,
+    "speedAvg": 0,
+    "speedMax": 0
+   },
+   {
+    "id": "ura-LR",
+    "label": "裏・右下のおくば",
+    "effective": 10,
+    "stopped": 0,
+    "distance": 0,
+    "effDistance": 0,
+    "direction": {
+     "yoko": 0,
+     "tate": 0,
+     "naname": 0,
+     "en": 0
+    },
+    "angleMedian": null,
+    "angleCos": 0,
+    "angleSin": 0,
+    "angleN": 0,
+    "strokes": 0,
+    "strokeHz": 0,
+    "speedAvg": 0,
+    "speedMax": 0
+   },
+   {
+    "id": "kamu-UR",
+    "label": "かみ合わせ面・右上のおくば",
+    "effective": 5,
+    "stopped": 0,
+    "distance": 0,
+    "effDistance": 0,
+    "direction": {
+     "yoko": 0,
+     "tate": 0,
+     "naname": 0,
+     "en": 0
+    },
+    "angleMedian": null,
+    "angleCos": 0,
+    "angleSin": 0,
+    "angleN": 0,
+    "strokes": 0,
+    "strokeHz": 0,
+    "speedAvg": 0,
+    "speedMax": 0
+   },
+   {
+    "id": "kamu-UL",
+    "label": "かみ合わせ面・左上のおくば",
+    "effective": 5,
+    "stopped": 0,
+    "distance": 0,
+    "effDistance": 0,
+    "direction": {
+     "yoko": 0,
+     "tate": 0,
+     "naname": 0,
+     "en": 0
+    },
+    "angleMedian": null,
+    "angleCos": 0,
+    "angleSin": 0,
+    "angleN": 0,
+    "strokes": 0,
+    "strokeHz": 0,
+    "speedAvg": 0,
+    "speedMax": 0
+   },
+   {
+    "id": "kamu-LL",
+    "label": "かみ合わせ面・左下のおくば",
+    "effective": 5,
+    "stopped": 0,
+    "distance": 0,
+    "effDistance": 0,
+    "direction": {
+     "yoko": 0,
+     "tate": 0,
+     "naname": 0,
+     "en": 0
+    },
+    "angleMedian": null,
+    "angleCos": 0,
+    "angleSin": 0,
+    "angleN": 0,
+    "strokes": 0,
+    "strokeHz": 0,
+    "speedAvg": 0,
+    "speedMax": 0
+   },
+   {
+    "id": "kamu-LR",
+    "label": "かみ合わせ面・右下のおくば",
+    "effective": 5,
+    "stopped": 0,
+    "distance": 0,
+    "effDistance": 0,
+    "direction": {
+     "yoko": 0,
+     "tate": 0,
+     "naname": 0,
+     "en": 0
+    },
+    "angleMedian": null,
+    "angleCos": 0,
+    "angleSin": 0,
+    "angleN": 0,
+    "strokes": 0,
+    "strokeHz": 0,
+    "speedAvg": 0,
+    "speedMax": 0
+   },
+   {
+    "id": "front-omote",
+    "label": "前歯・表",
+    "effective": 10,
+    "stopped": 0,
+    "distance": 0,
+    "effDistance": 0,
+    "direction": {
+     "yoko": 0,
+     "tate": 0,
+     "naname": 0,
+     "en": 0
+    },
+    "angleMedian": null,
+    "angleCos": 0,
+    "angleSin": 0,
+    "angleN": 0,
+    "strokes": 0,
+    "strokeHz": 0,
+    "speedAvg": 0,
+    "speedMax": 0
+   },
+   {
+    "id": "front-ura",
+    "label": "前歯・裏",
+    "effective": 10,
+    "stopped": 0,
+    "distance": 0,
+    "effDistance": 0,
+    "direction": {
+     "yoko": 0,
+     "tate": 0,
+     "naname": 0,
+     "en": 0
+    },
+    "angleMedian": null,
+    "angleCos": 0,
+    "angleSin": 0,
+    "angleN": 0,
+    "strokes": 0,
+    "strokeHz": 0,
+    "speedAvg": 0,
+    "speedMax": 0
+   }
+  ]
+ },
+ "sessionCount": 1,
+ "lastTrack": [],
+ "events": [
+  {
+   "frame": -1,
+   "ev": "speak",
+   "text": "表をみがくよ"
+  },
+  {
+   "frame": -1,
+   "ev": "beep",
+   "f": 880
+  },
+  {
+   "frame": 598,
+   "ev": "beep",
+   "f": 880
+  },
+  {
+   "frame": 598,
+   "ev": "timeout",
+   "ms": 130
+  },
+  {
+   "frame": 1197,
+   "ev": "beep",
+   "f": 880
+  },
+  {
+   "frame": 1197,
+   "ev": "timeout",
+   "ms": 130
+  },
+  {
+   "frame": 1796,
+   "ev": "beep",
+   "f": 880
+  },
+  {
+   "frame": 1796,
+   "ev": "timeout",
+   "ms": 130
+  },
+  {
+   "frame": 2395,
+   "ev": "beep",
+   "f": 880
+  },
+  {
+   "frame": 2395,
+   "ev": "timeout",
+   "ms": 130
+  },
+  {
+   "frame": 2395,
+   "ev": "speak",
+   "text": "つぎは裏だよ"
+  },
+  {
+   "frame": 2994,
+   "ev": "beep",
+   "f": 880
+  },
+  {
+   "frame": 2994,
+   "ev": "timeout",
+   "ms": 130
+  },
+  {
+   "frame": 3592,
+   "ev": "beep",
+   "f": 880
+  },
+  {
+   "frame": 3592,
+   "ev": "timeout",
+   "ms": 130
+  },
+  {
+   "frame": 4191,
+   "ev": "beep",
+   "f": 880
+  },
+  {
+   "frame": 4191,
+   "ev": "timeout",
+   "ms": 130
+  },
+  {
+   "frame": 4790,
+   "ev": "beep",
+   "f": 880
+  },
+  {
+   "frame": 4790,
+   "ev": "timeout",
+   "ms": 130
+  },
+  {
+   "frame": 4790,
+   "ev": "speak",
+   "text": "つぎは かみ合わせ面だよ"
+  },
+  {
+   "frame": 5089,
+   "ev": "beep",
+   "f": 880
+  },
+  {
+   "frame": 5089,
+   "ev": "timeout",
+   "ms": 130
+  },
+  {
+   "frame": 5389,
+   "ev": "beep",
+   "f": 880
+  },
+  {
+   "frame": 5389,
+   "ev": "timeout",
+   "ms": 130
+  },
+  {
+   "frame": 5688,
+   "ev": "beep",
+   "f": 880
+  },
+  {
+   "frame": 5688,
+   "ev": "timeout",
+   "ms": 130
+  },
+  {
+   "frame": 5988,
+   "ev": "beep",
+   "f": 880
+  },
+  {
+   "frame": 5988,
+   "ev": "timeout",
+   "ms": 130
+  },
+  {
+   "frame": 5988,
+   "ev": "speak",
+   "text": "つぎは前歯だよ"
+  },
+  {
+   "frame": 6586,
+   "ev": "beep",
+   "f": 880
+  },
+  {
+   "frame": 6586,
+   "ev": "timeout",
+   "ms": 130
+  },
+  {
+   "frame": 6586,
+   "ev": "speak",
+   "text": "つぎは前歯の裏だよ"
+  },
+  {
+   "frame": 7185,
+   "ev": "speak",
+   "text": "おつかれさま！よくみがけたね"
+  },
+  {
+   "frame": 7185,
+   "ev": "beep",
+   "f": 1046
+  },
+  {
+   "frame": 7185,
+   "ev": "timeout",
+   "ms": 180
+  }
+ ],
+ "getImageDataCalls": 0,
+ "streamStops": 0
+}
