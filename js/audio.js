@@ -16,9 +16,32 @@ export function ensureAudio(){
     if(ctx.state==="suspended") ctx.resume();
   }catch(e){}
 }
-export function speak(text){
+// 生成音声クリップ（Gemini TTS・Aoede、2026-12-21 ゆうや選定）。無い文・再生失敗時は読み上げにフォールバック
+const VOICE_CLIPS = {
+  "表をみがくよ": "audio/omote.mp3",
+  "つぎは裏だよ": "audio/ura.mp3",
+  "つぎは かみ合わせ面だよ": "audio/kamu.mp3",
+  "つぎは前歯だよ": "audio/front-omote.mp3",
+  "つぎは前歯の裏だよ": "audio/front-ura.mp3",
+  "おつかれさま！よくみがけたね": "audio/finish.mp3",
+};
+let voiceEl=null;
+function speakTTS(text){
   try{
     const u=new SpeechSynthesisUtterance(text); u.lang="ja-JP"; u.rate=1.05;
     speechSynthesis.cancel(); speechSynthesis.speak(u);
   }catch(e){}
+}
+export function speak(text){
+  const src=VOICE_CLIPS[text];
+  if(src){
+    try{
+      if(!voiceEl) voiceEl=new Audio();
+      voiceEl.src=src; voiceEl.currentTime=0;
+      const pr=voiceEl.play();
+      if(pr && pr.catch) pr.catch(()=>speakTTS(text));
+      return;
+    }catch(e){}
+  }
+  speakTTS(text);
 }
