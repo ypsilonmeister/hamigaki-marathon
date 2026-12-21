@@ -1,5 +1,5 @@
-const CACHE = "hamigaki-v3";
-const FILES = ["./", "./index.html", "./style.css", "./app.js", "./manifest.webmanifest", "./icon.svg", "./icon-180.png", "./icon-512.png"];
+const CACHE = "hamigaki-v4";
+const FILES = ["./", "./index.html", "./style.css", "./app.js", "./js/config.js", "./js/util.js", "./js/calibration.js", "./js/tracking.js", "./js/motion.js", "./js/session.js", "./js/records.js", "./js/storage.js", "./js/camera.js", "./js/audio.js", "./js/wakelock.js", "./js/brushing.js", "./js/calib-controller.js", "./js/ui/screens.js", "./js/ui/brush-view.js", "./js/ui/result-view.js", "./js/ui/history-view.js", "./manifest.webmanifest", "./icon.svg", "./icon-180.png", "./icon-512.png"];
 self.addEventListener("install", e=>{ e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener("activate", e=>{ e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith("hamigaki-") && k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())); });
 // HTML/JS/CSS はネットワーク優先（更新が端末に届くように）。失敗時だけキャッシュを返す
