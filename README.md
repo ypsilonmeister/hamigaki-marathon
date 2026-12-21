@@ -4,7 +4,7 @@
 
 子ども向けの歯みがき支援アプリ。カメラで歯ブラシの色マーカーを追跡し、「適切に動かせていた時間」と移動距離を集計します。点数や磨き残しで責めない設計です。
 
-- 公開: GitHub Pages（HTTPS）
+- 公開: GitHub Pages（HTTPS） — **https://ypsilonmeister.github.io/hamigaki-marathon/** （このURLを開くだけで使えます）
 - 映像は端末内処理のみ。外部送信・録画なし
 - 実装時に決めたしきい値と判断の根拠: [DESIGN_NOTES.md](DESIGN_NOTES.md)
 
