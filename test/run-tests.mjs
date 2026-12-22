@@ -420,4 +420,12 @@ await check("app.js をスタブ DOM で import でき、スタート画面の�
   assert.ok(document.querySelector("#btn-start")._h.click.length === 1);
 });
 
+// ---------- 疑似軌跡（円・微小振動・跳躍・フレームレート・方向割合） ----------
+await check("疑似軌跡テスト: 円・微小振動・跳躍・フレームレート・方向割合", () => {
+  const here = dirname(fileURLToPath(import.meta.url));
+  const r = spawnSync(process.execPath, [resolve(here, "trajectory.test.mjs")], { encoding: "utf8" });
+  if (r.status !== 0) { process.stdout.write(r.stdout); process.stderr.write(r.stderr); }
+  assert.equal(r.status, 0, "trajectory.test.mjs が失敗しました");
+});
+
 console.log(`\nAll ${passed} checks passed.`);
