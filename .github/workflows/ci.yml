@@ -17,4 +17,6 @@ jobs:
         run: |
           for f in app.js sw.js js/*.js js/ui/*.js; do node --check "$f"; done
       - name: テスト
+        env:
+          NAME_GUARD_WORDS: ${{ secrets.NAME_GUARD_WORDS }}
         run: node test/run-tests.mjs

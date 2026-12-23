@@ -70,8 +70,11 @@ check("SW のキャッシュ削除が自前プレフィックス限定", () => {
   assert.ok(sw.includes("res.ok"), "HTTPエラーでキャッシュを上書きしない仕組み（res.ok 判定）がありません");
 });
 check("リポジトリに子どもの個人名を含めない", () => {
-  // 2026-12-21 の混入事故の再発防止ガード
-  const banned = ["雪" + "仁", "ゆき" + "ひと", "Yukihito"];
+  // 2026-12-21 の混入事故の再発防止ガード。
+  // 禁止文字列そのものはリポジトリに置かない（Issue #28）。CI ではシークレット
+  // NAME_GUARD_WORDS（カンマ区切り）から環境変数で渡す。未設定のローカル実行では読み飛ばす。
+  const banned = (process.env.NAME_GUARD_WORDS || "").split(",").map((w) => w.trim()).filter(Boolean);
+  if (!banned.length) { console.log("  skip: NAME_GUARD_WORDS 未設定のため個人名ガードを読み飛ばし"); return; }
   for (const f of ["index.html", "style.css", "app.js", "sw.js", "manifest.webmanifest", "README.md", "DESIGN_NOTES.md", ...MODULES.map((m) => "js/" + m + ".js")]) {
     const t = read(f);
     for (const b of banned) assert.ok(!t.includes(b), f + " に個人名が含まれています");
