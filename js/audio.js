@@ -22,7 +22,7 @@ const VOICE_CLIPS = {
   "つぎは裏だよ": "audio/ura.mp3",
   "つぎは かみ合わせ面だよ": "audio/kamu.mp3",
   "つぎは前歯だよ": "audio/front-omote.mp3",
-  "つぎは前歯の裏だよ": "audio/front-ura.mp3",
+  "つぎは上の前歯の裏だよ": "audio/front-ura-ue.mp3", "つぎは下の前歯の裏だよ": "audio/front-ura-shita.mp3",
   "おつかれさま！よくみがけたね": "audio/finish.mp3",
 };
 let voiceEl=null;

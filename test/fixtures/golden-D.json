@@ -1,6 +1,6 @@
 {
  "scenario": "D",
- "traceHash": "fba2915b3de1bbe22fc4dbb72edebb6b10a25e04f968b9dd1d3c0de4c0480a69",
+ "traceHash": "ad22848fff31c3370cdc5a3694b970fc2d78637636a920cc15b4ba8b7d3d514d",
  "traceLength": 588,
  "coarseTrace": [
   {
@@ -93,6 +93,24 @@
     },
     "speedsLen": 278,
     "speedsSum": 220.24683632090014
+   },
+   {
+    "effective": 0,
+    "stopped": 0,
+    "distance": 0,
+    "effDistance": 0,
+    "angleCos": 0,
+    "angleSin": 0,
+    "angleN": 0,
+    "strokes": 0,
+    "dir": {
+     "yoko": 0,
+     "tate": 0,
+     "naname": 0,
+     "en": 0
+    },
+    "speedsLen": 0,
+    "speedsSum": 0
    },
    {
     "effective": 0,
@@ -632,8 +650,30 @@
     "speedMax": 0
    },
    {
-    "id": "front-ura",
-    "label": "前歯・裏",
+    "id": "front-ura-ue",
+    "label": "前歯・裏（上）",
+    "effective": 0,
+    "stopped": 0,
+    "distance": 0,
+    "effDistance": 0,
+    "direction": {
+     "yoko": 0,
+     "tate": 0,
+     "naname": 0,
+     "en": 0
+    },
+    "angleMedian": null,
+    "angleCos": 0,
+    "angleSin": 0,
+    "angleN": 0,
+    "strokes": 0,
+    "strokeHz": 0,
+    "speedAvg": 0,
+    "speedMax": 0
+   },
+   {
+    "id": "front-ura-shita",
+    "label": "前歯・裏（下）",
     "effective": 0,
     "stopped": 0,
     "distance": 0,

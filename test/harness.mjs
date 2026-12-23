@@ -69,7 +69,7 @@ export function createEnv(scenario) {
   return env;
 }
 
-const ZONE_N = 14;
+const ZONE_N = 15;
 function observeDom(env, obsFn, prevDefaults) {
   const q = (s) => env.globals.document.querySelector(s);
   const o = obsFn();
