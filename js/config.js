@@ -32,7 +32,7 @@ export const LS_CALIB = "hamigaki-calibration-v1";
 export const LS_SESSIONS = "hamigaki-sessions-v1";
 export const LS_LAST_TRACK = "hamigaki-last-track-v1";
 
-export const DEFAULT_CALIB = {h:330,s:0.65,v:0.9,hTol:25,sMin:0.3,vMin:0.35,faceWidthPx:150};
+export const DEFAULT_CALIB = {h:330,s:0.65,v:0.9,hTol:25,sMin:0.4,vMin:0.35,faceWidthPx:150};
 
 // 旅程マイルストーン（表示だけの到達地点。集める・失う要素は持たせない）
 export const MILESTONES=[

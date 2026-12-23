@@ -11,8 +11,8 @@ export function findBlob(img, AW, AH, cal, hint){
     const r=img[i], g=img[i+1], b=img[i+2];
     const mx=Math.max(r,g,b), mn=Math.min(r,g,b), d=mx-mn;
     if(!d) continue;
-    const sat=d/mx; if(sat<cal.sMin) continue;
-    if(mx/255<cal.vMin) continue;
+    const sat=d/mx; if(sat<Math.max(cal.sMin,0.4)) continue;
+    if(mx/255<Math.max(cal.vMin,0.3)) continue;
     let h; if(mx===r) h=((g-b)/d)%6; else if(mx===g) h=(b-r)/d+2; else h=(r-g)/d+4; h*=60; if(h<0)h+=360;
     if(hueDist(h,cal.h)<=cal.hTol) mask[px]=1;
   }
