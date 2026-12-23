@@ -1,6 +1,6 @@
 {
  "scenario": "A",
- "traceHash": "0261fb6cf7bac8b43ffe130dbc1790da6b1f524d4609e1496170999c3ebecfcb",
+ "traceHash": "2aefd3b6d2414e4b7c25569f35500c322b6da75182c0fa7258ae66af5a4ea738",
  "traceLength": 10779,
  "coarseTrace": [
   {
@@ -182,8 +182,21 @@
    "dotTop": null,
    "bannerHidden": true,
    "bannerText": "",
-   "zoneLabel": "前歯・裏",
+   "zoneLabel": "前歯・裏（上）",
    "timeLeft": "0:14"
+  },
+  {
+   "frame": 10330,
+   "t": 172527.7,
+   "status": "searching",
+   "appropriate": true,
+   "dotHidden": false,
+   "dotLeft": null,
+   "dotTop": null,
+   "bannerHidden": true,
+   "bannerText": "",
+   "zoneLabel": "前歯・裏（下）",
+   "timeLeft": "0:07"
   },
   {
    "frame": 10778,
@@ -193,12 +206,12 @@
    "dotTop": null,
    "bannerHidden": true,
    "bannerText": "",
-   "zoneLabel": "前歯・裏",
+   "zoneLabel": "前歯・裏（下）",
    "timeLeft": "0:00"
   }
  ],
  "snapshot": {
-  "zoneIdx": 13,
+  "zoneIdx": 14,
   "totalEffective": 180.00930000002342,
   "completedAll": true,
   "timerOnly": true,
@@ -439,7 +452,25 @@
     "speedsSum": 0
    },
    {
-    "effective": 15,
+    "effective": 7.5,
+    "stopped": 0,
+    "distance": 0,
+    "effDistance": 0,
+    "angleCos": 0,
+    "angleSin": 0,
+    "angleN": 0,
+    "strokes": 0,
+    "dir": {
+     "yoko": 0,
+     "tate": 0,
+     "naname": 0,
+     "en": 0
+    },
+    "speedsLen": 0,
+    "speedsSum": 0
+   },
+   {
+    "effective": 7.5,
     "stopped": 0,
     "distance": 0,
     "effDistance": 0,
@@ -760,9 +791,31 @@
     "speedMax": 0
    },
    {
-    "id": "front-ura",
-    "label": "前歯・裏",
-    "effective": 15,
+    "id": "front-ura-ue",
+    "label": "前歯・裏（上）",
+    "effective": 7.5,
+    "stopped": 0,
+    "distance": 0,
+    "effDistance": 0,
+    "direction": {
+     "yoko": 0,
+     "tate": 0,
+     "naname": 0,
+     "en": 0
+    },
+    "angleMedian": null,
+    "angleCos": 0,
+    "angleSin": 0,
+    "angleN": 0,
+    "strokes": 0,
+    "strokeHz": 0,
+    "speedAvg": 0,
+    "speedMax": 0
+   },
+   {
+    "id": "front-ura-shita",
+    "label": "前歯・裏（下）",
+    "effective": 7.5,
     "stopped": 0,
     "distance": 0,
     "effDistance": 0,
@@ -944,7 +997,22 @@
   {
    "frame": 9880,
    "ev": "speak",
-   "text": "つぎは前歯の裏だよ"
+   "text": "つぎは上の前歯の裏だよ"
+  },
+  {
+   "frame": 10329,
+   "ev": "beep",
+   "f": 880
+  },
+  {
+   "frame": 10329,
+   "ev": "timeout",
+   "ms": 130
+  },
+  {
+   "frame": 10329,
+   "ev": "speak",
+   "text": "つぎは下の前歯の裏だよ"
   },
   {
    "frame": 10778,

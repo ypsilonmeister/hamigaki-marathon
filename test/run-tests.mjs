@@ -104,16 +104,18 @@ await check("くすんだピンク対策: 下限フロアと助言（2026-12-24 
 
 const X = { ZONES, TOTAL_SEC, localDateStr, addDays, marathonTotal, milestoneReachedDates, streakDays, classifySegment, sanitizeSessions };
 
-await check("ゾーンは14・合計180秒（3分）", () => {
-  assert.equal(X.ZONES.length, 14);
+await check("ゾーンは15・合計180秒（3分）", () => {
+  assert.equal(X.ZONES.length, 15);
   assert.equal(X.TOTAL_SEC, 180);
 });
-await check("ゾーン順序は 面ごとに一周（表4→裏4→かみ合わせ4→前歯2）", () => {
+await check("ゾーン順序は 面ごとに一周（表4→裏4→かみ合わせ4→前歯表→前歯裏 上下）", () => {
   const surfaces = X.ZONES.map((z) => z.surface);
   assert.deepEqual(surfaces.slice(0, 4), Array(4).fill("omote"));
   assert.deepEqual(surfaces.slice(4, 8), Array(4).fill("ura"));
   assert.deepEqual(surfaces.slice(8, 12), Array(4).fill("kamu"));
-  assert.equal(surfaces[12], "front-omote"); assert.equal(surfaces[13], "front-ura");
+  assert.equal(surfaces[12], "front-omote"); assert.equal(surfaces[13], "front-ura"); assert.equal(surfaces[14], "front-ura");
+  assert.equal(X.ZONES[13].id, "front-ura-ue"); assert.equal(X.ZONES[14].id, "front-ura-shita");
+  assert.equal(X.ZONES[13].dur, 7.5); assert.equal(X.ZONES[14].dur, 7.5);
 });
 await check("localDateStr は現地時刻の日付（UTC前日ずれの再発防止）", () => {
   process.env.TZ = "Asia/Tokyo";
@@ -267,7 +269,7 @@ await check("session: effDistance は適切な間だけ増える・レコード�
   zs.distance = 2; accrue(s, 0.1, true); assert.equal(zs.effDistance, 1);
   const r = buildSessionRecord(s, { realSec: 3.14159, nowDate: new Date("2026-12-21T07:00:00+09:00") });
   assert.equal(r.realSec, 3.1); assert.equal(r.effectiveSec, 0.1); assert.equal(r.effectiveDistance, 1);
-  assert.equal(r.date, "2026-12-21"); assert.equal(r.slot, "asa"); assert.equal(r.completed, false); assert.equal(r.zones.length, 14);
+  assert.equal(r.date, "2026-12-21"); assert.equal(r.slot, "asa"); assert.equal(r.completed, false); assert.equal(r.zones.length, 15);
 });
 
 // ---- storage ----
