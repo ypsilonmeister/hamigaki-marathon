@@ -1,0 +1,22 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: 構文チェック
+        run: |
+          for f in app.js sw.js js/*.js js/ui/*.js; do node --check "$f"; done
+      - name: テスト
+        env:
+          NAME_GUARD_WORDS: ${{ secrets.NAME_GUARD_WORDS }}
+        run: node test/run-tests.mjs

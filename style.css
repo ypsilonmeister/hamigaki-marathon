@@ -1,0 +1,58 @@
+*{box-sizing:border-box}body{font-family:system-ui,"Hiragino Sans","Noto Sans JP",sans-serif;margin:0;background:#fff7fb;color:#222;text-align:center}
+header{padding:12px}h1{margin:4px;font-size:2rem}.tagline{color:#666}
+.screen{display:none;max-width:960px;margin:0 auto;padding:16px}.screen.active{display:block}
+.card{background:#fff;border:2px solid #ffd3e8;border-radius:16px;padding:20px;margin:12px auto;max-width:640px}
+button{font-size:1.1rem;padding:12px 20px;border-radius:999px;border:2px solid #ff7eb6;background:#fff;cursor:pointer;margin:6px}
+button.primary{background:#ff7eb6;color:#fff;font-weight:700}button.huge{font-size:1.6rem;padding:18px 40px;display:block;margin:16px auto}
+.video-wrap{position:relative;width:min(640px,92vw);margin:0 auto;background:#000;border-radius:16px;overflow:hidden;aspect-ratio:4/3}
+video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.calib-frame{position:absolute;left:50%;top:50%;width:90px;height:90px;transform:translate(-50%,-50%);border:4px dashed #ffeb3b;border-radius:12px;pointer-events:none}
+.blob-dot{position:absolute;width:22px;height:22px;border-radius:50%;background:rgba(255,235,59,.85);border:3px solid #f06292;transform:translate(-50%,-50%);pointer-events:none}
+.paused-banner{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:#fff;color:#d81b60;font-weight:700;padding:8px 18px;border-radius:999px;font-size:1.55rem}
+.brush-layout{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}.side{width:300px}
+.ring-wrap{position:relative;width:180px;height:180px;margin:0 auto}.ring{width:100%;height:100%;transform:rotate(-90deg)}
+.ring-bg{fill:none;stroke:#ffe0ef;stroke-width:10}.ring-fg{fill:none;stroke:#ff7eb6;stroke-width:10;stroke-linecap:round;stroke-dasharray:326.7;stroke-dashoffset:326.7}
+.ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:1.8rem;font-weight:700}
+.zone-label{font-size:1.3rem;font-weight:700}
+#mouth-map{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}
+.zone-cell{border:2px solid #ccc;border-radius:10px;padding:8px 4px;font-size:.75rem;background:#f5f5f5;position:relative;overflow:hidden}
+.zone-cell .fill{position:absolute;inset:0;background:#a5d6a7;opacity:.7;transform-origin:left;z-index:0}
+.zone-cell span{position:relative;z-index:1}
+.zone-cell.active{border-color:#ff7eb6;box-shadow:0 0 0 3px #ffd3e8}
+.zone-cell.done{background:#e8f5e9}
+.chart{display:flex;align-items:flex-end;gap:8px;height:120px;justify-content:center}
+.bar-col{display:flex;flex-direction:column;align-items:center;gap:4px}.bar{width:34px;background:#ff7eb6;border-radius:6px 6px 0 0;min-height:2px}
+table{width:100%;border-collapse:collapse;font-size:.9rem}td,th{border-bottom:1px solid #eee;padding:6px;text-align:left}
+.sample-preview{width:60px;height:60px;margin:10px auto;border-radius:12px;border:2px solid #ccc}
+.marathon-total strong{font-size:2.4rem;color:#d81b60}
+.note{color:#666;font-size:.9rem}.row{display:flex;justify-content:center;flex-wrap:wrap}
+input[type=range]{width:min(400px,80vw)}
+
+.face-guide{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:3px solid rgba(33,150,243,.85);border-radius:50%;pointer-events:none;aspect-ratio:0.78}
+details.card summary{cursor:pointer;font-weight:700;font-size:1.05rem}
+details.card{text-align:left}
+
+.brush-guide{opacity:.35}
+
+.journey-bar{height:20px;background:#ffe0ef;border-radius:999px;overflow:hidden;margin:8px 0}
+.journey-bar div{height:100%;background:#ff7eb6}
+.journey-list{list-style:none;padding:0;text-align:left;max-width:340px;margin:10px auto}
+.journey-list li{padding:6px 10px;border-radius:10px;color:#999;font-size:1.05rem}
+#journey p{font-size:1.1rem}
+.journey-list li.reached{background:#e8f5e9;color:#222;font-weight:700}
+
+/* --- MacBook Air（1366x768・実効高さ約650px）でスクロールなしに収める --- */
+.video-wrap{width:min(640px,92vw,calc((100dvh - 250px)*4/3))}
+body:has(#screen-brush.active) header,body:has(#screen-brush.active) footer{display:none}
+#screen-brush.active{display:flex;flex-direction:column;height:100dvh;max-width:1240px;padding:8px}
+#screen-brush .brush-layout{flex:1;min-height:0;flex-wrap:nowrap;align-items:center;width:100%}
+#screen-brush .video-wrap{height:100%;width:auto;aspect-ratio:4/3;max-width:calc(100vw - 348px);flex:none;margin:0}
+#screen-brush .side{width:300px;flex:none;display:flex;flex-direction:column;justify-content:center;gap:2px;max-height:100%;overflow:hidden}
+#screen-brush .ring-wrap{width:164px;height:164px}
+#screen-brush .ring-center{font-size:1.95rem}
+#screen-brush .ring-center small{font-size:1.05rem}
+#screen-brush .zone-label{margin:2px 0;font-size:1.5rem}
+#screen-brush #mouth-map{margin:4px 0;gap:4px}
+#screen-brush .zone-cell{padding:6px 2px;font-size:.8rem}
+#screen-brush #live-stats{margin:2px 0;font-size:1.05rem}
+#screen-brush #btn-finish-early{margin:2px auto;padding:8px 18px}
