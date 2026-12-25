@@ -91,15 +91,11 @@ const { createSession, accrue, rollZones, advanceSession, buildSessionRecord } =
 const { createStorage } = await import("../js/storage.js");
 const { createBrushingController } = await import("../js/brushing.js");
 const { createCalibController } = await import("../js/calib-controller.js");
-const { defaultCalib, makeCalib: makeCalibReal, markerAdvice } = await import("../js/calibration.js");
+const { defaultCalib, makeCalib: makeCalibReal } = await import("../js/calibration.js");
 const { renderFrame } = await import("./scenarios.mjs");
-await check("くすんだピンク対策: 下限フロアと助言（2026-12-24 息子報告）", () => {
+await check("色フォールバック用の下限フロア（2026-12-24 報告が起源）", () => {
   const dull = makeCalibReal([345, 0.3, 0.6], 200, null, "2026-12-24T00:00:00Z");
   assert.ok(dull.sMin >= 0.4); assert.ok(dull.vMin >= 0.3);
-  assert.equal(typeof markerAdvice(dull), "string");
-  assert.equal(markerAdvice({h:330, s:0.8, v:0.9}), null);
-  assert.equal(typeof markerAdvice({h:5, s:0.8, v:0.9}), "string");
-  assert.equal(markerAdvice({h:215, s:0.8, v:0.9}), null);
 });
 
 const X = { ZONES, TOTAL_SEC, localDateStr, addDays, marathonTotal, milestoneReachedDates, streakDays, classifySegment, sanitizeSessions };

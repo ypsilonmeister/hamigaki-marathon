@@ -2,7 +2,7 @@
 // 設計の要点は DESIGN_NOTES.md、モジュール構成は DESIGN_NOTES.md「モジュール構成と状態遷移」を参照
 import { LS_CALIB, LS_SESSIONS, FRAME_W } from "./js/config.js";
 import { sanitizeSessions, marathonTotal, mergeImported, crossedMilestones, buildBackup, parseBackup } from "./js/records.js";
-import { defaultCalib, markerAdvice } from "./js/calibration.js";
+import { defaultCalib } from "./js/calibration.js";
 import { storage } from "./js/storage.js";
 import * as camera from "./js/camera.js";
 import * as audio from "./js/audio.js";
@@ -22,8 +22,7 @@ const refreshHistory = ()=>renderHistory(loadSessions());
 // ---------- calibration ----------
 function updateCalibStatus(){
   const c=storage.loadJSON(LS_CALIB, null);
-  const adv = c ? markerAdvice(c) : null;
-  $("#calib-status").textContent = (c ? `登録済み: 色相 ${Math.round(c.h)}° / 顔幅 ${c.faceWidthPx}px` : "まだ色が登録されていません（蛍光ピンクの初期値で動きます）") + (adv ? " ⚠ " + adv : "");
+  $("#calib-status").textContent = (c ? `登録済み: 色相 ${Math.round(c.h)}° / 顔幅 ${c.faceWidthPx}px` : "まだ色が登録されていません（登録しなくても、動きで追跡します）");
   if(c){ $("#face-width-slider").value=c.faceWidthPx; $("#face-width-val").textContent=c.faceWidthPx; }
 }
 function updateFaceGuide(){ const v=parseInt($("#face-width-slider").value,10); $("#face-guide").style.width=(v/FRAME_W*100)+"%"; }
@@ -40,7 +39,6 @@ const calibCtl = createCalibController({
 });
 $("#btn-calibrate").addEventListener("click", ()=>calibCtl.open());
 $("#face-width-slider").addEventListener("input", e=>{ $("#face-width-val").textContent=e.target.value; updateFaceGuide(); });
-$("#btn-preset-pink").addEventListener("click", ()=>calibCtl.usePreset());
 $("#btn-sample").addEventListener("click", ()=>calibCtl.sample());
 $("#btn-calib-save").addEventListener("click", ()=>calibCtl.save());
 document.querySelectorAll(".nav-start").forEach(b=>b.addEventListener("click", ()=>calibCtl.leave()));

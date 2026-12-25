@@ -24,10 +24,6 @@ export function createCalibController(deps){
     if(my!==seq || state!=="opening"){ camera.stopStream(got); return; } // 画面を離れた後に届いたストリームは即停止（video には触れない）
     camera.attachStream(ui.getVideo(), got); stream=got; state="open";
   }
-  function usePreset(){
-    sampledHSV=[330,0.65,0.9]; // 蛍光ピンク近似
-    ui.setPreview("rgb(255,80,180)");
-  }
   function sample(){
     const v=ui.getVideo(), c=ui.getCanvas(), ctx=c.getContext("2d",{willReadFrequently:true});
     camera.drawCover(ctx, v, FRAME_W, FRAME_H);
@@ -46,5 +42,5 @@ export function createCalibController(deps){
   function leave(){
     release(); ui.updateStatus(); ui.renderStartTotal(); ui.showStart();
   }
-  return {open, usePreset, sample, save, leave, get state(){ return state; }};
+  return {open, sample, save, leave, get state(){ return state; }};
 }
