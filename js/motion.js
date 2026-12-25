@@ -1,8 +1,16 @@
 // 動作判定（純粋）。EMA・デッドバンド・方向・円・ストローク・柄の傾き・速度窓・ヒステリシス・見失いホールド・誤ロック復帰・フリーズ
 import { FRAME_W, FRAME_H, SPEED_MIN, WINDOW_MS } from "./config.js";
-import { findBlob, classifySegment } from "./tracking.js";
+import { createTrackerState, trackFrame, classifySegment } from "./tracking.js";
 
 const AW=160, AH=120; // 解析解像度
+
+function resetTracker(ms){
+  ms.tracker.prevRgb=null;
+  ms.tracker.prevW=0;
+  ms.tracker.prevH=0;
+  ms.tracker.lastBlob=null;
+  ms.tracker.holdStartedTs=null;
+}
 
 export function createMotionState(now){
   return {
@@ -10,6 +18,7 @@ export function createMotionState(now){
     lastPos:null, smoothPos:null, dirAnchor:null, lastDirAngle:null, turnSigned:0, lastTurnTs:now, lastVideoTime:-1, lastFrameChangeTs:now, lastSeenTs:0, stuckSince:null, wasAppropriate:false, status:"searching",
     strokeAxisSign:0, strokeExtreme:0,
     lastAppropriate:undefined, lastBlob:undefined,
+    tracker: createTrackerState(),
   };
 }
 
@@ -38,6 +47,8 @@ export function stepMotion(ms, zs, input){
   const frozen = (now-ms.lastFrameChangeTs)>1000;
   if(frozen){
     // 映像が止まっている間は「適切」とみなさない（フリーズでタイマーが進むのを防ぐ）
+    // フリーズ前との偽差分・古い保持が復帰後に残留しないよう追跡状態をリセットする
+    resetTracker(ms);
     appropriate=false; blob=null; ms.status="frozen"; ms.lastAppropriate=false;
     dot={op:"hide"};
   } else if(vt===ms.lastVideoTime){
@@ -45,8 +56,9 @@ export function stepMotion(ms, zs, input){
     appropriate = ms.lastAppropriate ?? false;
     blob = ms.lastBlob;
   } else {
+  if(ms.status==="frozen") resetTracker(ms);
   ms.lastVideoTime=vt;
-  blob=findBlob(frame(), AW, AH, cal, ms.lastPos);
+  blob=trackFrame(frame(), AW, AH, cal, ms.lastPos, ms.tracker, {now});
   if(blob){
     ms.lastSeenTs=now;
     const fw=cal.faceWidthPx;
