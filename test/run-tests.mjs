@@ -85,7 +85,7 @@ check("リポジトリに子どもの個人名を含めない", () => {
 const { ZONES, TOTAL_SEC } = await import("../js/config.js");
 const { localDateStr, addDays } = await import("../js/util.js");
 const { marathonTotal, milestoneReachedDates, streakDays, sanitizeSessions, mergeImported, crossedMilestones, buildBackup, parseBackup, validCalibration } = await import("../js/records.js");
-const { classifySegment, findBlob } = await import("../js/tracking.js");
+const { classifySegment, findBlob, faceRoi, softColorScore, createTrackerState, trackFrame } = await import("../js/tracking.js");
 const { createMotionState, stepMotion } = await import("../js/motion.js");
 const { createSession, accrue, rollZones, advanceSession, buildSessionRecord } = await import("../js/session.js");
 const { createStorage } = await import("../js/storage.js");
@@ -196,6 +196,120 @@ await check("findBlob: 合成画素で重心を返し、最小画素数未満は
   assert.ok(near.x > 200, "hint 近傍の塊を選ぶ: " + near.x);
 });
 
+// ---- hybrid tracking (Issue #32) ----
+function fillSolid(rgb) {
+  const d = new Uint8ClampedArray(160 * 120 * 4);
+  for (let i = 0; i < d.length; i += 4) { d[i] = rgb[0]; d[i + 1] = rgb[1]; d[i + 2] = rgb[2]; d[i + 3] = 255; }
+  return d;
+}
+function putRect(d, cx, cy, w, h, rgb) {
+  const x0 = Math.round(cx - w / 2), y0 = Math.round(cy - h / 2);
+  for (let y = Math.max(0, y0); y < Math.min(120, y0 + h); y++) {
+    for (let x = Math.max(0, x0); x < Math.min(160, x0 + w); x++) {
+      const i = (y * 160 + x) * 4; d[i] = rgb[0]; d[i + 1] = rgb[1]; d[i + 2] = rgb[2]; d[i + 3] = 255;
+    }
+  }
+}
+await check("faceRoi: 楕円寸法と不正 faceWidthPx 防御", () => {
+  const r = faceRoi(160, 120, 150);
+  assert.ok(Math.abs(r.cx - 80) < 1e-6 && Math.abs(r.cy - 60) < 1e-6);
+  assert.ok(r.rx > 45 && r.ry > 45 && Number.isFinite(r.invRx2) && Number.isFinite(r.invRy2));
+  for (const bad of [0, -10, NaN, Infinity, "x", undefined]) {
+    const fb = faceRoi(160, 120, bad);
+    assert.equal(fb.rx, r.rx, "不正値時はデフォルト幅へフォールバック: " + bad);
+    assert.ok(Number.isFinite(fb.invRx2) && Number.isFinite(fb.invRy2));
+  }
+  const tiny = faceRoi(160, 120, 1);
+  const clamped = faceRoi(160, 120, 40);
+  assert.equal(tiny.rx, clamped.rx, "極小値は 40px へクランプ");
+});
+await check("softColorScore: 無彩色は0・低彩度ピンクは高スコア・口色は中程度", () => {
+  const cal = { h: 345, s: 0.30, v: 0.65, hTol: 25 };
+  assert.equal(softColorScore(128, 128, 128, cal), 0);
+  assert.equal(softColorScore(0, 0, 0, cal), 0);
+  const dull = softColorScore(166, 116, 129, cal); // h≈345, s≈0.30, v≈0.65
+  const mouth = softColorScore(153, 78, 72, cal); // 赤み（口・唇相当）
+  assert.ok(dull > 0.9, "dull=" + dull);
+  assert.ok(mouth > 0.1 && mouth < 0.45, "mouth=" + mouth);
+});
+await check("trackFrame: 低彩度(s=0.30)を動きで検出・ROI外外乱を無視・非推移統合で連鎖防止", () => {
+  const dullCal = { ...CAL, h: 345, s: 0.30, v: 0.65, sMin: 0.4, vMin: 0.3, hTol: 25 };
+  const dullRgb = [166, 116, 129];
+  const bg = [205, 178, 156];
+  const st = createTrackerState();
+  const f0 = fillSolid(bg); putRect(f0, 74, 60, 12, 6, dullRgb);
+  assert.equal(findBlob(f0, 160, 120, dullCal, null), null, "色のみは低彩度で検出不可");
+  assert.equal(trackFrame(f0, 160, 120, dullCal, null, st, { now: 0 }), null);
+  // 2フレーム目でブラシが少し動き、ROI外（左上・右端）に巨大な動きがある
+  const f1 = fillSolid(bg); putRect(f1, 80, 60, 12, 6, dullRgb);
+  putRect(f1, 10, 20, 18, 30, [20, 30, 80]);
+  putRect(f1, 150, 100, 18, 30, [20, 30, 80]);
+  const b = trackFrame(f1, 160, 120, dullCal, null, st, { now: 33 });
+  assert.ok(b && b.source === "motion" && Math.abs(b.x / 2 - 77) < 3, JSON.stringify(b));
+
+  // 非推移クラスタリング: 横一列に 12px 間隔で小片を並べても全体が 1 塊へ連鎖結合しない
+  const stChain = createTrackerState();
+  const c0 = fillSolid([120, 120, 120]);
+  trackFrame(c0, 160, 120, dullCal, null, stChain, { now: 0 });
+  const c1 = fillSolid([120, 120, 120]);
+  for (const x of [48, 60, 72, 84, 96, 108]) putRect(c1, x, 60, 4, 3, [200, 200, 200]);
+  const cb = trackFrame(c1, 160, 120, dullCal, null, stChain, { now: 33 });
+  assert.ok(cb && cb.pixels < 120, "連鎖結合せずサイズ上限内: " + JSON.stringify(cb));
+});
+await check("trackFrame: 消失ゴースト解除・全体照明変化ガード・静止保持(高コントラスト背景/弱色TTL)", () => {
+  const dullCal = { ...CAL, h: 345, s: 0.30, v: 0.65, sMin: 0.4, vMin: 0.3, hTol: 25 };
+  const dullRgb = [166, 116, 129];
+  const bg = [95, 95, 100];
+  const st = createTrackerState();
+  const f0 = fillSolid(bg); putRect(f0, 76, 60, 12, 6, dullRgb);
+  trackFrame(f0, 160, 120, dullCal, null, st, { now: 0 });
+  const f1 = fillSolid(bg); putRect(f1, 82, 60, 12, 6, dullRgb);
+  const moved = trackFrame(f1, 160, 120, dullCal, null, st, { now: 33 });
+  assert.ok(moved && moved.source === "motion");
+  // 登録されたくすんだピンクは移動直後＋高コントラスト背景で静止 5 秒でも保持される
+  const held1 = trackFrame(f1, 160, 120, dullCal, null, st, { now: 5000 });
+  assert.ok(held1 && held1.source === "hold", "登録色はTTL後も保持: " + JSON.stringify(held1));
+  // マーカーが消失するとゴースト解除で即 null（永久張り付きなし）
+  const vanished = trackFrame(fillSolid(bg), 160, 120, dullCal, null, st, { now: 5033 });
+  assert.equal(vanished, null);
+  assert.equal(st.lastBlob, null);
+
+  // 弱色（未登録・竹色相当）は 3.5s 以内は保持し、TTL 超過で失効
+  const bamboo = [178, 156, 121];
+  const stWeak = createTrackerState();
+  const w0 = fillSolid([110, 110, 110]); putRect(w0, 76, 60, 12, 6, bamboo);
+  trackFrame(w0, 160, 120, dullCal, null, stWeak, { now: 0 });
+  const w1 = fillSolid([110, 110, 110]); putRect(w1, 82, 60, 12, 6, bamboo);
+  assert.ok(trackFrame(w1, 160, 120, dullCal, null, stWeak, { now: 33 }));
+  assert.equal(trackFrame(w1, 160, 120, dullCal, null, stWeak, { now: 1000 })?.source, "hold");
+  assert.equal(trackFrame(w1, 160, 120, dullCal, null, stWeak, { now: 5000 }), null, "弱色はTTL超過で失効");
+
+  // 全体照明変化（ROI 内 45% 超変化）はパッチ保持を使わず null
+  const stLight = createTrackerState();
+  const l0 = fillSolid([100, 100, 100]); putRect(l0, 76, 60, 12, 6, dullRgb);
+  trackFrame(l0, 160, 120, dullCal, null, stLight, { now: 0 });
+  const l1 = fillSolid([100, 100, 100]); putRect(l1, 82, 60, 12, 6, dullRgb);
+  assert.ok(trackFrame(l1, 160, 120, dullCal, null, stLight, { now: 33 }));
+  const l2 = fillSolid([160, 160, 160]); putRect(l2, 82, 60, 12, 6, dullRgb);
+  assert.equal(trackFrame(l2, 160, 120, dullCal, null, stLight, { now: 66 }), null);
+  assert.equal(stLight.lastBlob, null);
+});
+await check("trackFrame: ROI内競合動きでロック済みくすんだブラシが頭・頬エッジに勝つ", () => {
+  const dullCal = { ...CAL, h: 345, s: 0.30, v: 0.65, sMin: 0.4, vMin: 0.3, hTol: 25 };
+  const dullRgb = [166, 116, 129];
+  const bg = [205, 178, 156];
+  const st = createTrackerState();
+  const f0 = fillSolid(bg); putRect(f0, 74, 60, 12, 6, dullRgb); putRect(f0, 108, 44, 14, 10, [65, 55, 50]);
+  trackFrame(f0, 160, 120, dullCal, null, st, { now: 0 });
+  const f1 = fillSolid(bg); putRect(f1, 78, 60, 12, 6, dullRgb); putRect(f1, 102, 44, 14, 10, [65, 55, 50]);
+  const b1 = trackFrame(f1, 160, 120, dullCal, null, st, { now: 33 });
+  assert.ok(b1 && Math.abs(b1.x / 2 - 76) < 4, "初回競合でブラシを選択: " + JSON.stringify(b1));
+  const hint = { x: b1.x / dullCal.faceWidthPx, y: b1.y / dullCal.faceWidthPx };
+  const f2 = fillSolid(bg); putRect(f2, 82, 60, 12, 6, dullRgb); putRect(f2, 108, 44, 14, 10, [65, 55, 50]);
+  const b2 = trackFrame(f2, 160, 120, dullCal, hint, st, { now: 66 });
+  assert.ok(b2 && Math.abs(b2.x / 2 - 80) < 4, "継続競合でもロック維持: " + JSON.stringify(b2));
+});
+
 // ---- motion ----
 // 160x120 の合成フレームを marker から作って stepMotion に流す小道具
 function driveMotion(ms, zs, steps) {
@@ -237,11 +351,20 @@ await check("stepMotion: 見失い350msホールドと超過で lost・青点非
   const same = driveMotion(ms, zs, [{ t: lastT + 620, vt: 5.1, marker: null }])[0];
   assert.equal(same.calls, 0);
 });
-await check("stepMotion: 映像が1秒超止まると frozen・不適切・青点非表示", () => {
+await check("stepMotion: 映像が1秒超止まると frozen・不適切・青点非表示・復帰時に追跡状態をリセット", () => {
   const ms = createMotionState(0), zs = freshStats();
   driveMotion(ms, zs, sweep(0, 2000, 7.5, 3));
+  assert.ok(ms.tracker.prevRgb !== null && ms.tracker.lastBlob !== null);
   const r = driveMotion(ms, zs, [{ t: 2100, vt: 1.9, marker: null }, { t: 3200, vt: 1.9, marker: null }]);
   assert.equal(r[1].status, "frozen"); assert.equal(r[1].appropriate, false); assert.equal(r[1].dot.op, "hide");
+  assert.equal(ms.tracker.prevRgb, null, "フリーズ時に prevRgb をリセット");
+  assert.equal(ms.tracker.lastBlob, null, "フリーズ時に lastBlob をリセット");
+  assert.equal(ms.tracker.holdStartedTs, null, "フリーズ時に holdStartedTs をリセット");
+  // フリーズ復帰フレーム: 古い lastBlob を保持せず新しい映像から再初期化される
+  const rec = driveMotion(ms, zs, [{ t: 3250, vt: 2.0, marker: { x: 80, y: 60, w: 12, h: 6 } }])[0];
+  assert.notEqual(rec.status, "frozen");
+  assert.equal(rec.blob?.source, "color", "復帰初回は色フォールバックで再初期化");
+  assert.ok(ms.tracker.prevRgb !== null);
 });
 await check("stepMotion: 2秒静止で位置バイアスをリセット", () => {
   const ms = createMotionState(0), zs = freshStats();

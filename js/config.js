@@ -29,6 +29,17 @@ export const WINDOW_MS = 500;    // 速度の平滑化窓
 export const MIN_BLOB_PX = 30;   // blob とみなす最小画素数 (320x240換算)
 export const FRAME_W = 320, FRAME_H = 240;
 
+// ---- ハイブリッド追跡（顔まわり ROI + フレーム差分、Issue #32）----
+export const FACE_GUIDE_ASPECT = 0.78;     // style.css .face-guide の aspect-ratio と一致
+export const ROI_SCALE_X = 1.35;           // 顔幅半径に対する水平倍率（頰・柄の外端まで許容）
+export const ROI_SCALE_Y = 1.05;           // 顔高さ半径に対する垂直倍率（初期は対称。実動画検証で調整）
+export const ROI_OFFSET_Y = 0.0;           // 垂直中心オフセット（ry 比。口寄りにする場合は正値）
+export const MOTION_DIFF_THRESH = 22;      // RGB チャネル最大差分のしきい値（0..255）
+export const MOTION_GLOBAL_MAX_RATIO = 0.45; // ROI 内の変化画素比率がこれ超なら照明変化/カメラ揺れとして差分を破棄
+export const HOLD_RGB_TOL = 18;            // 静止保持時のパッチ平均 RGB 許容差（<= MOTION_DIFF_THRESH）
+export const HOLD_COLOR_MIN = 0.35;        // 登録色とみなす softColorScore 下限
+export const HOLD_TTL_WEAK_MS = 3500;      // 色一致が弱いパッチ保持の最大維持時間（ms）
+
 export const LS_CALIB = "hamigaki-calibration-v1";
 export const LS_SESSIONS = "hamigaki-sessions-v1";
 export const LS_LAST_TRACK = "hamigaki-last-track-v1";
