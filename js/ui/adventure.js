@@ -5,7 +5,7 @@ import { ZONES } from "../config.js";
 export const COURSES=Object.freeze({
   forest:{name:"もり",mission:"たねを おかへ",hero:"fox",chapters:["もりを しゅっぱつ","こがわを わたる","やまを のぼる","おかへ むかう"],goal:"おかに たねを とどけたよ！"},
   ocean:{name:"うみ",mission:"カメと さんごへ",hero:"turtle",chapters:["あさせを しゅっぱつ","うみの もり","かいがらの みち","さんごへ むかう"],goal:"カメと さんごに ついたよ！"},
-  space:{name:"うちゅう",mission:"ロケットで ほしへ",hero:"rocket",chapters:["ちきゅうを しゅっぱつ","つきの そばを とおる","わっかの ほし","きらきらの みち"],goal:"ほしに たどりついたよ！"},
+  space:{name:"うちゅう",mission:"ほんものの 星へ",hero:"rocket",chapters:["ちきゅうを しゅっぱつ","つきの そばを とおる","わっかの ほし","きらきらの みち"],goal:"きょうの ひこう おしまい"},
 });
 
 export function courseId(value){return Object.prototype.hasOwnProperty.call(COURSES,value)?value:"forest";}

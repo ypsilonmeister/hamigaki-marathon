@@ -199,3 +199,132 @@ body:has(#screen-result.active) header{display:none}
 @keyframes arrival{from{opacity:.65;transform:scale(.985)}to{opacity:1;transform:scale(1)}}
 #result-adventure[data-completed="true"] .result-landscape{animation:arrival .4s ease-out}
 @media(prefers-reduced-motion:reduce){#result-adventure[data-completed="true"] .result-landscape{animation:none}}
+
+/* 星をめぐる旅 — navy observatory, tangible route and equipment cards. */
+#stellar-start{margin-top:10px;min-width:0}
+.stellar-entry{width:100%;margin:0!important;border:1px solid #496b90!important;border-radius:14px!important;background:linear-gradient(110deg,#132c4b,#263d61)!important;color:#f2f9ff!important;display:grid;grid-template-columns:38px minmax(0,1fr) 18px;align-items:center;gap:8px;text-align:left;padding:6px 10px!important;min-height:54px}
+.stellar-entry svg{width:38px;height:38px}
+.stellar-entry strong,.stellar-entry small{display:block;line-height:1.35;overflow-wrap:anywhere}
+.stellar-entry strong{font-size:.9rem;color:#fff;letter-spacing:.025em}
+.stellar-entry small{font-size:.75rem;color:#d6ebfb}
+.stellar-entry-arrow{font-size:1.5rem;color:#b2d8ef;text-align:center}
+.stellar-entry:focus-visible,.stellar-result-link:focus-visible{outline:3px solid #32899b;outline-offset:3px}
+#screen-result .stellar-result-link{background:#193856!important;color:#f6fbff!important;border-color:#193856!important}
+body:has(#screen-stellar.active){background:#081629;color:#eff5ff}
+body:has(#screen-stellar.active) header,body:has(#screen-stellar.active) footer{display:none}
+#screen-stellar{--st-bg:#0e223b;--st-card:#172f4c;--st-border:#3b5776;--st-ink:#f2f7ff;--st-sub:#bed0e2;--st-accent:#8ae2d4;--st-gold:#ffda8e;color:var(--st-ink);text-align:left;min-height:100vh;min-height:100svh;padding:clamp(10px,3vw,28px);max-width:1060px}
+#screen-stellar.active{display:block}
+#screen-stellar h2,#screen-stellar h3,#screen-stellar h4,#screen-stellar p{margin:0}
+.stellar-top{display:flex;align-items:center;gap:12px;padding:10px 0 14px;position:sticky;top:0;background:#081629;z-index:2}
+.stellar-top h2{font-size:clamp(1.2rem,4.8vw,1.75rem);letter-spacing:.03em;color:#f4f7ff}
+#screen-stellar .stellar-back{margin:0;padding:7px 13px;min-height:44px;background:#173250;color:#e5f3ff;border:1px solid #526f90;border-radius:12px;font-size:.9rem;white-space:nowrap}
+#stellar-notice{padding:10px 14px;border:1px solid #dbba85;border-radius:12px;background:#392f25;color:#fff1d3;font-size:.9rem;line-height:1.5;margin:0 0 12px!important}
+#stellar-notice[hidden]{display:none}
+.stellar-hero{position:relative;isolation:isolate;overflow:hidden;border:1px solid #536e92;border-radius:22px;background:radial-gradient(ellipse at 95% 7%,#455381 0,transparent 44%),linear-gradient(120deg,#193651,#112441 66%);box-shadow:0 14px 32px #0003;padding:clamp(14px,4vw,24px)}
+.stellar-hero::before{content:"";position:absolute;inset:0;z-index:-1;background-image:radial-gradient(circle at 13% 11%,#adcfe9 0 1px,transparent 1.6px),radial-gradient(circle at 76% 26%,#dce9ff 0 .9px,transparent 1.2px),radial-gradient(circle at 44% 57%,#8da9d7 0 .7px,transparent 1.2px);background-size:113px 97px,173px 131px,91px 73px;opacity:.37;pointer-events:none}
+.stellar-eyebrow,.stellar-section-head>span{color:#9bd1e8;font-weight:750;letter-spacing:.12em;font-size:.75rem}
+.stellar-metrics{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.78fr);gap:8px;margin:8px 0 14px}
+.stellar-metrics>div{min-width:0;background:#091c32ba;padding:10px;border:1px solid #4d6988;border-radius:13px}
+.stellar-metrics>div>span,.stellar-range>div>span{display:block;color:#d3e0ee;font-weight:600;font-size:.72rem}
+.stellar-metrics strong{display:block;white-space:nowrap;font-size:clamp(1.15rem,5.2vw,2rem);line-height:1.35;font-variant-numeric:tabular-nums;color:white}
+.stellar-metrics small{font-size:.62em;color:#bfcde1}
+.stellar-metrics>div:first-child strong,.point-symbol{color:var(--st-gold)}
+.stellar-target-label{font-size:.8rem;color:var(--st-sub);font-weight:700}
+.stellar-target-name{color:#fff;font-size:clamp(1.23rem,5vw,1.9rem);overflow-wrap:anywhere}
+.stellar-route-art{width:100%;height:clamp(80px,17vw,126px);display:block;margin:0 auto;max-width:520px}
+.stellar-progress{height:7px;background:#091b30;border:1px solid #557390;border-radius:9px;overflow:hidden}
+.stellar-progress i{height:100%;display:block;background:linear-gradient(90deg,#3d9dbe,#9ce9c5);border-radius:9px;transition:width .25s}
+.stellar-target-rem{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 8px;color:#d3e8f5;font-size:.75rem;margin:7px 0 14px}
+.stellar-target-rem strong{font-size:.95rem;color:#a8f3df}
+.stellar-range{display:grid;grid-template-columns:minmax(0,1fr) 22px minmax(0,1fr);align-items:center;gap:7px;background:#0a1a31b3;border-radius:12px;border:1px solid #476789;padding:8px 11px}
+.stellar-range strong{font-size:clamp(1.35rem,5vw,1.9rem);font-variant-numeric:tabular-nums;line-height:1.35}
+.stellar-range small{font-size:.7rem;font-weight:600;color:#cddded}
+.stellar-range>div:last-child strong,.range-arrow{color:#a7f2da}
+.range-arrow{font-size:1.55rem;text-align:center;font-weight:750}
+#screen-stellar .stellar-safety{font-size:.82rem;color:#d5e1ed;line-height:1.5;margin:10px 0}
+.stellar-jump{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:11px}
+.stellar-jump a{min-height:44px;display:flex;align-items:center;justify-content:center;border:1px solid #7197b2;border-radius:10px;text-decoration:none;font-weight:700;font-size:.9rem;background:#193f5a;color:#e5f8ff}
+.stellar-jump a:last-child{background:#3c4c67;color:#ffe9b1;border-color:#b3a582}
+.stellar-columns{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;margin-top:22px;align-items:start}
+.stellar-atlas,.stellar-shop{scroll-margin-top:70px;min-width:0}
+.stellar-section-head{padding:3px 2px 12px}
+#screen-stellar .stellar-section-head h3{font-size:1.4rem;margin:4px 0 6px}
+#screen-stellar .stellar-section-head p{font-size:.87rem;color:var(--st-sub);line-height:1.5}
+.stellar-star-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stellar-star-card,.stellar-upgrade-card{border:1px solid var(--st-border);border-radius:15px;min-width:0;background:linear-gradient(145deg,#1c3553,#142a43);padding:12px}
+.stellar-star-card.selected{border:2px solid var(--st-accent);padding:11px;box-shadow:inset 0 0 0 1px #7ee5dd30}
+.stellar-star-card.reached{border-color:#779c83}
+.star-card-head{display:grid;grid-template-columns:57px minmax(0,1fr);align-items:center;gap:8px;min-height:65px}
+.stellar-star-art{display:block;width:100%;height:auto;overflow:visible}
+.star-card-info{min-width:0}
+#screen-stellar .star-card-info h4{font-size:clamp(.93rem,2.5vw,1.08rem);line-height:1.34;overflow-wrap:anywhere;margin:3px 0}
+#screen-stellar .star-card-info p{font-size:.72rem;color:#c4d5eb;line-height:1.35}
+.stellar-badge{display:inline-block;font-size:.64rem;font-weight:750;color:#d3e0ee;background:#0b1d31;border:1px solid #53708f;border-radius:9px;padding:2px 5px;line-height:1.3}
+.stellar-badge.selected,.stellar-badge.done{color:#d7fff0;border-color:#81bbac;background:#234b4b}
+#screen-stellar .star-description{font-size:.82rem;line-height:1.5;color:#dce6f1;margin:9px 0;min-height:2.25em}
+.stellar-card-distance{display:flex;align-items:baseline;justify-content:space-between;gap:4px;flex-wrap:wrap;margin:5px 0 9px;color:#dcebf8}
+.stellar-card-distance small{color:#c4d3e6;font-size:.72rem}
+.stellar-card-distance strong{font-size:.77rem;color:#a3e3d2}
+.star-card-actions{display:flex;align-items:center;gap:7px}
+.star-card-actions button,#screen-stellar .stellar-upgrade-card button{min-height:44px;margin:0;border:1px solid #8bd8d2;font-size:.85rem;font-weight:750;background:#245b60;color:#efffff;border-radius:10px;padding:6px 9px}
+.star-card-actions button{flex:1;min-width:0}
+.star-card-actions a{font-size:.7rem;font-weight:650;text-decoration:underline;color:#c3e0fc;white-space:nowrap;display:flex;align-items:center;min-height:44px;padding:0 2px}
+#screen-stellar button:disabled{background:#263b53;color:#c6d3e3;border-color:#587088;cursor:default;opacity:1}
+.stellar-star-card.selected .star-card-actions button:disabled,.stellar-star-card.reached .star-card-actions button:disabled{color:#c9f4e7;border-color:#629088;background:#1a454c}
+#screen-stellar button:focus-visible,#screen-stellar a:focus-visible,#screen-stellar article:focus-visible{outline:3px solid #ffd28a;outline-offset:3px}
+.stellar-shop-balance{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid #b49567;border-radius:12px;background:#3b3945;color:#ffe5aa;padding:10px 12px;font-size:.9rem;font-weight:700;margin-bottom:10px}
+.stellar-shop-balance strong{font-size:1.35rem;font-variant-numeric:tabular-nums}
+.stellar-upgrade-list{display:grid;gap:10px}
+.stellar-upgrade-card{display:grid;grid-template-columns:42px minmax(0,1fr);gap:5px 9px;align-items:start}
+.stellar-upgrade-card.owned{border-color:#779c83}
+.upgrade-icon{background:#12243c;border:1px solid #54718f;border-radius:12px;padding:2px;display:block}
+.upgrade-icon svg{display:block;width:100%;height:auto}
+#screen-stellar .upgrade-main h4{font-size:1rem;line-height:1.4;overflow-wrap:anywhere;margin-bottom:3px}
+#screen-stellar .upgrade-main p{font-size:.81rem;line-height:1.4;color:#d8e3f0}
+#screen-stellar .upgrade-main .upgrade-effect{color:#a4e9d7;margin-top:6px;font-weight:700}
+.upgrade-effect strong{font-size:1.05rem}
+.upgrade-effect small{font-size:.7rem;color:#c2d4e6}
+#screen-stellar .stellar-upgrade-card button{grid-column:1/-1;background:#695435;border-color:#d3b574;color:#fff2c8}
+.stellar-empty{border:1px solid #55708b;border-radius:12px;padding:14px;color:#e3effc}
+.stellar-result-panel{background:linear-gradient(135deg,#142f4b,#263d61);color:#e8f5ff;padding:12px 14px;border-radius:13px;margin:8px 0;text-align:left;overflow:hidden;border:1px solid #577e9e}
+.stellar-result-head{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:.86rem;font-weight:750;color:#c5e8f8}
+.stellar-result-head strong{font-size:1.08rem;color:#ffdfa0}
+.stellar-result-metrics{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin:8px 0}
+.stellar-result-metrics div{background:#0d233a;border:1px solid #54708e;border-radius:9px;padding:7px 10px}
+.stellar-result-metrics small,.stellar-result-note{display:block;font-size:.75rem;color:#d0e0f2}
+.stellar-result-metrics strong{display:block;font-size:1.25rem;font-variant-numeric:tabular-nums;color:#ffdfa0}
+.stellar-result-metrics strong span{font-size:.75rem;font-weight:650;color:#d8f0f7}
+.stellar-result-route{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:5px;font-size:.86rem;margin:8px 0 6px}
+.stellar-result-route strong{color:#a6ebd8}
+.stellar-result-note{margin:9px 0 0!important;line-height:1.5}
+.stellar-arrival{display:grid;grid-template-columns:62px 1fr;align-items:center;gap:9px}
+.stellar-arrival h3{font-size:1.16rem;color:#fff4c2;margin:4px 0}
+.stellar-arrival p{font-size:.8rem;color:#d0e0f2;margin:0;line-height:1.45}
+.stellar-arrived{border-color:#e2c67d}
+@media(max-width:720px){.stellar-columns{grid-template-columns:1fr}.stellar-star-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.stellar-jump a{font-size:.83rem}}
+@media(max-width:480px){.stellar-star-grid{grid-template-columns:1fr}.stellar-star-card{padding:11px}.stellar-star-card.selected{padding:10px}.star-card-head{grid-template-columns:65px minmax(0,1fr)}.stellar-metrics>div{padding:7px}.stellar-metrics>div>span,.stellar-range>div>span{font-size:.68rem}.stellar-range{gap:6px;padding:8px}.stellar-target-rem{font-size:.72rem}.stellar-jump{margin-top:8px}.stellar-metrics{gap:5px}}
+@media(max-width:360px) and (max-height:650px){
+  .start-adventure #btn-start{margin-top:12px;padding:10px}
+  .start-record{margin-top:10px}
+  .stellar-entry{padding:4px 8px!important;min-height:48px;grid-template-columns:32px minmax(0,1fr) 14px}
+  .stellar-entry svg{width:32px;height:32px}
+}
+@media(prefers-reduced-motion:reduce){.stellar-progress i{transition:none}}
+#stellar-result{max-width:640px;margin:12px auto}
+#stellar-result:empty{display:none}
+#screen-stellar .stellar-starter{font-size:.82rem;color:#ffdfa0;margin:8px 0 0;font-weight:650}
+@media(max-width:360px) and (max-height:650px){
+  body:has(#screen-start.active) header{padding:8px 6px 0}
+  body:has(#screen-start.active) header h1{font-size:1.35rem;line-height:1.35;margin:0}
+  body:has(#screen-start.active) .tagline{font-size:.78rem;line-height:1.4;margin:5px 0 7px}
+}
+#screen-stellar .stellar-upgrade-card button:disabled{background:#263b53;color:#c6d3e3;border-color:#587088}
+#screen-stellar .stellar-upgrade-card.owned button:disabled{color:#c9f4e7;border-color:#629088;background:#1a454c}
+.stellar-hero-main,.stellar-hero-side{min-width:0}
+@media(min-width:850px){
+  .stellar-hero{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:center;gap:24px;padding:20px}
+  .stellar-hero-side{border-left:1px solid #6081a05c;padding:8px 0 8px 21px}
+  .stellar-route-art{height:91px}
+  .stellar-target-rem{margin-bottom:0}
+  .stellar-range strong{font-size:1.5rem}
+}

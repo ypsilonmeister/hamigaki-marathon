@@ -1,0 +1,213 @@
+// Optional integration test: NODE_PATH=... CHROMIUM_EXECUTABLE=... node test/stellar-browser.cjs
+// Exercises the real UI/controller and storage. Only the test browser's clock is advanced.
+const {chromium}=require("playwright");
+const {createServer}=require("node:http");
+const {readFile,mkdir}=require("node:fs/promises");
+const path=require("node:path");
+const assert=require("node:assert/strict");
+const root=path.resolve(__dirname,".."), captures=process.env.SCREENSHOT_DIR;
+const key="hamigaki-stellar-v1", hk="hamigaki-sessions-v1";
+(async()=>{
+  const server=createServer(async(req,res)=>{
+    try{
+      let pathname=new URL(req.url,"http://localhost").pathname;
+      if(pathname==="/seed-cache.html"){res.setHeader("content-type","text/html");res.end("<!doctype html><title>cache test</title>");return;}
+      if(pathname==="/")pathname="/index.html";
+      const file=path.resolve(root,"."+pathname);
+      if(!file.startsWith(root+path.sep))throw Error("outside root");
+      const data=await readFile(file);
+      res.setHeader("content-type",({".html":"text/html;charset=utf-8",".css":"text/css",".js":"text/javascript",".svg":"image/svg+xml",".mp3":"audio/mpeg",".png":"image/png",".webmanifest":"application/manifest+json"})[path.extname(file)]||"application/octet-stream");
+      res.end(data);
+    }catch{res.writeHead(404).end();}
+  });
+  await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
+  const url="http://127.0.0.1:"+server.address().port+"/";
+  let browser;
+  try{
+    browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE||undefined,args:["--no-sandbox","--use-fake-ui-for-media-stream","--use-fake-device-for-media-stream"]});
+    if(captures)await mkdir(captures,{recursive:true});
+    const errors=[];
+    const capture=async(p,name)=>{if(captures)await p.screenshot({path:path.join(captures,name+".png")});};
+    const context=async(opts={})=>browser.newContext({viewport:{width:390,height:844},timezoneId:"Asia/Tokyo",reducedMotion:"reduce",acceptDownloads:true,...opts});
+    async function init(ctx){
+      const p=await ctx.newPage();p.on("pageerror",e=>errors.push(e.message));p.on("dialog",d=>d.accept());
+      await p.addInitScript(()=>{
+        navigator.mediaDevices.getUserMedia=async()=>{throw new DOMException("Denied","NotAllowedError");};
+        const RealDate=Date;let wall=RealDate.parse("2026-12-27T07:00:00+09:00"), ts=performance.now(), nextId=1;
+        Date=class extends RealDate{constructor(...args){super(...(args.length?args:[wall]));}static now(){return wall;}};
+        const frames=new Map();
+        window.requestAnimationFrame=cb=>{const id=nextId++;frames.set(id,cb);return id;};
+        window.cancelAnimationFrame=id=>frames.delete(id);
+        Object.defineProperty(performance,"now",{value:()=>ts});
+        window.setDay=s=>{wall=RealDate.parse(s);};
+        window.advanceBrush=seconds=>{for(let i=0;i<seconds*20;i++){ts+=50;wall+=50;const q=[...frames.values()];frames.clear();for(const fn of q)fn(ts);}};
+      });
+      return p;
+    }
+    const state=p=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
+    const waitPoints=(p,points)=>p.waitForFunction(({k,points})=>JSON.parse(localStorage.getItem(k)||"null")?.points===points,{k:key,points},{polling:50});
+    async function start(p,{course="space",camera=false,when,seconds=180.25}={}){
+      if(when)await p.evaluate(s=>window.setDay(s),when);
+      await p.locator(`label:has(input[value="${course}"])`).click();
+      await p.locator(camera?"#btn-start":"#btn-timer-mode").dispatchEvent("click");
+      await p.waitForSelector("#screen-brush.active");
+      // allow rejection to enter the timer fallback before advancing its frames
+      await p.evaluate(()=>window.advanceBrush(.25));
+      assert.equal(await p.locator("#brush-camera").isHidden(),true);
+      await p.evaluate(s=>window.advanceBrush(s),seconds-.25);
+      if(seconds<180)await p.locator("#btn-finish-early").dispatchEvent("click");
+      await p.waitForSelector("#screen-result.active");
+      await p.waitForSelector("#stellar-result .stellar-result-panel");
+      const record=await p.evaluate(k=>JSON.parse(localStorage.getItem(k)).at(-1),hk);
+      assert.equal(record.completed,seconds>=180);
+      assert.equal(record.timerOnly,true);
+      if(seconds>=180)assert.equal(record.effectiveSec,180);
+      return record;
+    }
+    async function back(p){await p.locator("#btn-stellar-back").click();await p.waitForSelector("#screen-start.active");}
+    async function cockpit(p,fromResult=false){await p.locator(fromResult?"#btn-result-stellar":"#btn-stellar").click();await p.waitForSelector("#screen-stellar.active");}
+    async function toStart(p){await p.locator("#screen-result .nav-start").click();await p.waitForSelector("#screen-start.active");}
+
+    // Simulate an old cache and verify that the upgraded worker cleans only
+    // its own prefix and prepares every new game module for offline use.
+    const ctx=await context(), page=await init(ctx);
+    await page.goto(url+"seed-cache.html");
+    await page.evaluate(async()=>{await caches.open("hamigaki-v13");await caches.open("unrelated-check");});
+    await page.goto(url);
+    await page.evaluate(async()=>{await navigator.serviceWorker.ready;});
+    await page.waitForFunction(async()=>{const k=await caches.keys();return k.includes("hamigaki-v14")&&!k.includes("hamigaki-v13")&&k.includes("unrelated-check");},undefined,{polling:50});
+    assert(await page.evaluate(async()=>Boolean(await caches.match("./js/stellar.js"))&&Boolean(await caches.match("./js/ui/stellar-view.js"))));
+    await cockpit(page);
+    assert.equal(await page.locator("[data-star-card]").count(),9);
+    assert.equal(await page.locator("[data-upgrade-card]").count(),3);
+    assert(await page.locator('[data-star-card="sirius"] a').getAttribute("href").then(h=>h.startsWith("https://science.nasa.gov/")));
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    await capture(page,"stellar-phone-before");
+    await back(page);
+    assert.equal(await page.locator("input[name=adventure-course]:checked").inputValue(),"space");
+    await start(page);
+    await waitPoints(page,30);
+    let v=await state(page); assert.equal(v.routes.proxima,30);
+    assert(await page.locator("#stellar-result").textContent().then(t=>t.includes("プロキシマ")&&t.includes("とうちゃく")));
+    await capture(page,"stellar-phone-proxima-arrival");
+    await cockpit(page,true);
+    await page.locator('button[data-upgrade="engine"]').click();
+    await waitPoints(page,5);
+    assert(await page.locator('button[data-upgrade="engine"]').isDisabled());
+    assert.equal((await state(page)).upgrades.length,1);
+    await page.locator('button[data-target="sirius"]').click();
+    await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).target==="sirius",key,{polling:50});
+    assert(await page.locator(".stellar-range").textContent().then(t=>t.includes("30")&&t.includes("36")));
+    await page.locator(".stellar-hero").scrollIntoViewIfNeeded();
+    await capture(page,"stellar-phone-upgraded");
+    await back(page);
+    // Same morning: neither extra points nor any new flight.
+    await start(page,{when:"2026-12-27T09:00:00+09:00"});
+    await waitPoints(page,5);
+    assert.equal((await state(page)).routes.sirius,undefined);
+    assert(await page.locator("#stellar-result").textContent().then(t=>t.includes("もう記録してある")));
+    await toStart(page);
+    // Evening: camera denied, the exact same 3 minutes grant 30P and a 36-unit flight.
+    await start(page,{when:"2026-12-27T19:00:00+09:00",camera:true});
+    await waitPoints(page,35);
+    assert.equal((await state(page)).routes.sirius,36);
+    assert(await page.locator("#stellar-result").textContent().then(t=>t.includes("36")&&t.includes("24")));
+    await capture(page,"stellar-phone-36-flight");
+    await toStart(page);
+    await start(page,{when:"2026-12-28T07:00:00+09:00"});
+    await waitPoints(page,65);
+    v=await state(page);assert.equal(v.routes.sirius,60);assert.equal(v.routes.proxima,30);
+    assert(await page.locator("#stellar-result").textContent().then(t=>t.includes("シリウス")&&t.includes("とうちゃく")));
+    await capture(page,"stellar-phone-sirius-arrival");
+    await cockpit(page,true);
+    await page.locator('button[data-upgrade="sail"]').click();await waitPoints(page,20);
+    await page.locator('button[data-target="altair"]').click();
+    await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).target==="altair",key,{polling:50});
+    assert(await page.locator(".stellar-range").textContent().then(t=>t.includes("48")));
+    assert.equal(await page.locator(".stellar-star-card.reached").count(),2);
+    await page.locator(".stellar-hero").scrollIntoViewIfNeeded();
+    await capture(page,"stellar-phone-two-stars");
+    await back(page);
+    // Forest only earns points, even when stopping gently partway.
+    await start(page,{course:"forest",when:"2026-12-28T19:00:00+09:00",seconds:60});
+    await waitPoints(page,30);
+    v=await state(page);assert.equal(v.routes.altair,undefined);assert.equal(v.points,30);
+    assert(await page.locator("#stellar-result").textContent().then(t=>t.includes("+10")&&!t.includes("今回の飛距離")));
+    await page.reload();assert.deepEqual(await state(page),v);
+    await cockpit(page);
+    assert.equal(await page.locator(".stellar-star-card.reached").count(),2);
+    await back(page);
+    // Export via the user's actual history button and download.
+    await page.locator("#btn-history").click();await page.waitForSelector("#screen-history.active");
+    const downloading=page.waitForEvent("download");
+    await page.locator("#screen-history details").evaluate(d=>d.open=true);
+    await page.locator("#btn-export").click();
+    const download=await downloading, backup=JSON.parse(await readFile(await download.path(),"utf8"));
+    assert.deepEqual(backup.stellar,v);assert.equal(backup.version,2);
+    assert.equal(backup.sessions.length,5);
+    // Offline reload and all UI still available, with no reissue.
+    await ctx.setOffline(true);await page.reload();await cockpit(page);
+    assert.deepEqual(await state(page),v);
+    assert.equal(await page.locator(".stellar-star-card.reached").count(),2);
+    await ctx.close();
+
+    // Import the backup in a fresh context, then re-import (never duplicate).
+    const restoredCtx=await context(), restored=await init(restoredCtx);await restored.goto(url);
+    async function importFile(p,data){
+      if(!(await p.locator("#screen-history").isVisible())){await p.locator("#btn-history").click();await p.waitForSelector("#screen-history.active");}
+      const dialog=p.waitForEvent("dialog");
+      await p.locator("#import-file").setInputFiles({name:"backup.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(data))});
+      await dialog;
+      await p.waitForFunction(()=>document.querySelector("#import-file").value==="",undefined,{polling:50});
+    }
+    await importFile(restored,backup);assert.deepEqual(await state(restored),v);
+    await importFile(restored,backup);assert.deepEqual(await state(restored),v);
+    const other={...backup,stellar:{...v,target:"rigel"}};
+    await importFile(restored,other);assert.deepEqual(await state(restored),v);
+    await restoredCtx.close();
+
+    // Legacy import: actual distance 27 + timer-equivalent 13.5 -> 45P,
+    // second file copy doesn't create any more.
+    const legacyCtx=await context(), legacy=await init(legacyCtx);await legacy.goto(url);
+    const legacyData=[{id:"old-a",date:"2026-12-20",slot:"asa",effectiveSec:180,totalDistance:999},{id:"old-b",date:"2026-12-20",slot:"yoru",effectiveSec:90,totalDistance:0,timerOnly:true}];
+    await importFile(legacy,legacyData);assert.equal((await state(legacy)).points,45);
+    const old=await state(legacy);await importFile(legacy,legacyData);assert.deepEqual(await state(legacy),old);
+    await legacy.locator("#screen-history .nav-start").click();await cockpit(legacy);
+    await capture(legacy,"stellar-legacy-45");
+    await legacy.evaluate(k=>localStorage.setItem(k,"{broken"),key);await legacy.reload();await cockpit(legacy);
+    assert(await legacy.locator('button[data-upgrade="engine"]').isDisabled());
+    assert(await legacy.locator("#stellar-notice").isVisible());
+    await back(legacy);await start(legacy,{course:"ocean",seconds:12});
+    assert.equal(await legacy.evaluate(k=>localStorage.getItem(k),key),"{broken");
+    assert(await legacy.locator("#stellar-result").textContent().then(t=>t.includes("保存できなかった")));
+    await legacyCtx.close();
+    // Two live tabs on the same origin share the Web Lock and claim. Finishing
+    // simultaneously must mint just one normal slot and one arrival.
+    const raceCtx=await context(), pa=await init(raceCtx), pb=await init(raceCtx);
+    await Promise.all([pa.goto(url),pb.goto(url)]);
+    await Promise.all([start(pa),start(pb)]);
+    const race=await state(pa);
+    assert.equal(race.points,30);assert.equal(race.routes.proxima,30);
+    assert.equal(Object.keys(race.claims).length,1);
+    assert.equal([await pa.locator("#stellar-result .stellar-arrival").count(),await pb.locator("#stellar-result .stellar-arrival").count()].reduce((a,b)=>a+b,0),1);
+    // Simultaneous click requests from separate tabs must not spend the same
+    // upgrade twice (storage event refresh can disable the second click).
+    await Promise.all([cockpit(pa,true),cockpit(pb,true)]);
+    await Promise.all([pa.locator('button[data-upgrade="engine"]').dispatchEvent("click"),pb.locator('button[data-upgrade="engine"]').dispatchEvent("click")]);
+    await waitPoints(pa,5);assert.deepEqual((await state(pb)).upgrades,["engine"]);
+    await raceCtx.close();
+    // Actual app entry + atlas layout, not a separately rendered mock.
+    for(const [width,height] of [[320,568],[360,740],[390,844],[1366,650],[740,360]]){
+      const lc=await context({viewport:{width,height}}), lp=await init(lc);await lp.goto(url);
+      assert(await lp.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      if(width===320)assert(await lp.locator("#btn-stellar").evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight));
+      await cockpit(lp);
+      assert(await lp.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      assert.equal(await lp.locator("[data-star-card]").count(),9);
+      if(width===1366)await capture(lp,"stellar-desktop-entry");
+      await lc.close();
+    }
+    assert.deepEqual(errors,[]);
+    console.log("PASS: 3min→30P→buy→36 flight→two stars; duplicate slot; forest partial; reload; backup/legacy; broken state; old cache cleanup/offline.");
+  }finally{await browser?.close();server.closeAllConnections();server.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});
