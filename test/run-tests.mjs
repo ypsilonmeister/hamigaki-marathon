@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import assert from "node:assert";
 
 const root = new URL("../", import.meta.url);
-const MODULES = ["config","util","calibration","tracking","motion","session","records","storage","camera","audio","wakelock","brushing","calib-controller","ui/screens","ui/brush-view","ui/result-view","ui/history-view"];
+const MODULES = ["config","util","calibration","tracking","motion","session","records","storage","camera","audio","wakelock","brushing","calib-controller","ui/screens","ui/brush-view","ui/mouth-guide","ui/result-view","ui/history-view"];
 const read = (name) => readFileSync(new URL(name, root), "utf8");
 
 let passed = 0;
@@ -83,6 +83,25 @@ check("リポジトリに子どもの個人名を含めない", () => {
 
 // ---------- ロジックテスト（各モジュールを直接 import。DOM 不要） ----------
 const { ZONES, TOTAL_SEC } = await import("../js/config.js");
+const { guideFor, mouthSVG } = await import("../js/ui/mouth-guide.js");
+await check("歯の図: 15ゾーンの対象歯・面。前歯の表だけ上下を同時に示す", () => {
+  const expected = [
+    ...["omote","ura","kamu"].flatMap(face => ["UR","UL","LL","LR"].map(part => [[part],face])),
+    [["UF","LF"],"omote"], [["UF"],"ura"], [["LF"],"ura"],
+  ];
+  assert.equal(expected.length,ZONES.length);
+  for(const [i,[parts,face]] of expected.entries()){
+    const g=guideFor(ZONES[i]), svg=mouthSVG(g);
+    const selected=[...svg.matchAll(/class="guide-tooth selected" data-part="(.*?)"/g)].map(m=>m[1]);
+    assert.deepEqual(new Set(selected),new Set(parts));
+    assert.equal(g.face,face);
+    assert.equal(selected.length,parts.reduce((n,p)=>n+(p.endsWith("F")?4:3),0));
+    assert.equal((svg.match(/class="guide-face"/g)||[]).length,selected.length);
+    assert.equal((svg.match(/class="guide-arrow"/g)||[]).length,face==="kamu"?0:parts.length);
+    assert.equal((svg.match(/class="guide-cross"/g)||[]).length,face==="kamu"?selected.length:0);
+    assert.equal((svg.match(new RegExp('data-surface="'+face+'"',"g"))||[]).length,selected.length);
+  }
+});
 const { localDateStr, addDays } = await import("../js/util.js");
 const { marathonTotal, milestoneReachedDates, streakDays, sanitizeSessions, mergeImported, crossedMilestones, buildBackup, parseBackup, validCalibration } = await import("../js/records.js");
 const { classifySegment, findBlob, faceRoi, softColorScore, createTrackerState, trackFrame } = await import("../js/tracking.js");

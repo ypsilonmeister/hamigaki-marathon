@@ -8,19 +8,6 @@ button.primary{background:#ff7eb6;color:#fff;font-weight:700}button.huge{font-si
 video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
 .calib-frame{position:absolute;left:50%;top:50%;width:90px;height:90px;transform:translate(-50%,-50%);border:4px dashed #ffeb3b;border-radius:12px;pointer-events:none}
 .blob-dot{position:absolute;width:22px;height:22px;border-radius:50%;background:rgba(255,235,59,.85);border:3px solid #f06292;transform:translate(-50%,-50%);pointer-events:none}
-.paused-banner{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:#fff;color:#d81b60;font-weight:700;padding:10px 22px;border-radius:999px;font-size:1.85rem}
-.brush-layout{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}.side{width:300px}
-.ring-wrap{position:relative;width:180px;height:180px;margin:0 auto}.ring{width:100%;height:100%;transform:rotate(-90deg)}
-.ring-bg{fill:none;stroke:#ffe0ef;stroke-width:10}.ring-fg{fill:none;stroke:#ff7eb6;stroke-width:10;stroke-linecap:round;stroke-dasharray:326.7;stroke-dashoffset:326.7}
-.ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:1.8rem;font-weight:700}
-.zone-label{font-size:1.3rem;font-weight:700}
-#mouth-map{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}
-.zone-cell{border:2px solid #ccc;border-radius:10px;padding:8px 4px;font-size:.75rem;background:#f5f5f5;position:relative;overflow:hidden}
-.zone-cell .fill{position:absolute;inset:0;background:#a5d6a7;opacity:.7;transform-origin:left;z-index:0}
-.zone-cell span{position:relative;z-index:1}
-.zone-cell.active{background:#ff7eb6;color:#fff;font-weight:700;border-color:#d81b60;box-shadow:0 0 0 3px #ff7eb6,0 4px 10px rgba(216,27,96,.35);transform:scale(1.07);z-index:2}
-.zone-cell.active .fill{opacity:.18}
-.zone-cell.done{background:#e8f5e9}
 .chart{display:flex;align-items:flex-end;gap:8px;height:120px;justify-content:center}
 .bar-col{display:flex;flex-direction:column;align-items:center;gap:4px}.bar{width:34px;background:#ff7eb6;border-radius:6px 6px 0 0;min-height:2px}
 table{width:100%;border-collapse:collapse;font-size:.9rem}td,th{border-bottom:1px solid #eee;padding:6px;text-align:left}
@@ -44,16 +31,80 @@ details.card{text-align:left}
 
 /* --- MacBook Air（1366x768・実効高さ約650px）でスクロールなしに収める --- */
 .video-wrap{width:min(640px,92vw,calc((100dvh - 250px)*4/3))}
+
+/* Session: one location to look at, and one consistent mirror orientation. */
+body:has(#screen-brush.active){background:#f7f4f0}
 body:has(#screen-brush.active) header,body:has(#screen-brush.active) footer{display:none}
-#screen-brush.active{display:flex;flex-direction:column;height:100dvh;max-width:1240px;padding:8px}
-#screen-brush .brush-layout{flex:1;min-height:0;flex-wrap:nowrap;align-items:center;width:100%}
-#screen-brush .video-wrap{height:100%;width:auto;aspect-ratio:4/3;max-width:calc(100vw - 348px);flex:none;margin:0}
-#screen-brush .side{width:300px;flex:none;display:flex;flex-direction:column;justify-content:center;gap:2px;max-height:100%;overflow:hidden}
-#screen-brush .ring-wrap{width:176px;height:176px}
-#screen-brush .ring-center{font-size:2.3rem}
-#screen-brush .ring-center small{font-size:1.2rem}
-#screen-brush .zone-label{margin:4px 0;font-size:1.9rem;background:#ff7eb6;color:#fff;border-radius:999px;padding:4px 10px;line-height:1.25}
-#screen-brush #mouth-map{margin:4px 0;gap:4px}
-#screen-brush .zone-cell{padding:8px 2px;font-size:.95rem}
-#screen-brush #live-stats{margin:2px 0;font-size:1.25rem}
-#screen-brush #btn-finish-early{margin:2px auto;padding:8px 18px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+#screen-brush{--ink:#203e42;--sub:#49666a;--teal:#006b62;color:var(--ink)}
+#screen-brush.active{display:flex;flex-direction:column;justify-content:center;min-height:100vh;min-height:100svh;max-width:1160px;padding:clamp(12px,2.5vw,32px);gap:14px;text-align:left}
+.brush-top,.brush-layout{width:100%;margin-inline:auto}
+.brush-top,.session-time,.guide-head,.camera-caption{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+.session-time{color:var(--sub);font-size:.95rem;font-weight:700}
+.session-time strong{font-size:1.9rem;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.2}
+.timer-ring{width:34px;height:34px;transform:rotate(-90deg)}
+.ring-bg,.ring-fg{fill:none;stroke-width:11}
+.ring-bg{stroke:#d8dfdb}
+.ring-fg{stroke:var(--teal);stroke-linecap:round;stroke-dasharray:326.7;stroke-dashoffset:326.7}
+#btn-finish-early{margin:0;border:1px solid #81918e;color:var(--ink);background:white;font-size:1rem;min-height:44px;padding:6px 20px}
+#btn-finish-early:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
+.brush-layout{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);align-items:center;gap:clamp(14px,2.5vw,32px)}
+.brush-card,.camera-card{min-width:0;background:white;border:1px solid #d6dfd8;border-radius:22px;box-shadow:0 3px 0 rgba(32,62,66,.05)}
+.brush-card{padding:clamp(14px,2vw,24px)}
+.guide-head{color:var(--teal);font-size:.91rem;font-weight:750}
+#guide-step{font-variant-numeric:tabular-nums;color:var(--sub)}
+.guide-instruction{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:.65rem 0 .9rem}
+#guide-location{font-size:clamp(1.35rem,2.6vw,2.05rem);line-height:1.25;letter-spacing:-.025em;margin:0}
+#guide-surface{background:#d3f2e8;color:#005b50;border:1px solid #91cbb9;border-radius:99px;font-size:1rem;font-weight:750;padding:.1em .6em;white-space:nowrap}
+.mouth-panel{background:#f0f7f3;border-radius:15px;padding:8px 0;text-align:center}
+#mouth-map svg{display:block;margin:auto;width:100%;height:clamp(138px,32svh,250px)}
+.oral-cavity{fill:#fbede9}
+.gum{stroke:#e7b8b4;stroke-width:25;stroke-linecap:round;fill:none}
+.guide-tooth .crown{fill:#fffdf9;stroke:#a9988e;stroke-width:1.4}
+/* Whole teeth stay ivory; only the surface to brush is filled. Arrows point
+   from outside/inside toward the corresponding band, never across the tooth. */
+.guide-tooth.selected .crown{fill:#fffdf9;stroke:#436b63;stroke-width:1.8}
+.guide-face{fill:#00665d;stroke:#004e47;stroke-width:.55}
+.guide-cross,.guide-arrow,.guide-arrow-halo{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.guide-cross{stroke:#fff;stroke-width:1.6}
+.guide-arrow{stroke:#004e47;stroke-width:2.7}
+.guide-arrow-halo{stroke:#f0f7f3;stroke-width:5}
+.map-label{fill:#49666a;font:700 11px system-ui,sans-serif;text-anchor:middle}
+.map-caption{margin:2px 0 0;color:var(--sub);font-size:.78rem}
+.route-strip{display:flex;gap:4px;align-items:center;margin:17px 1px 9px}
+.route-stop{position:relative;flex:1;height:6px;min-width:0;border-radius:20px;background:#dee4df}
+.route-stop .fill{display:block;width:100%;height:100%;transform:scaleX(0);transform-origin:left;border-radius:inherit;background:var(--teal)}
+.route-stop.active{height:10px;outline:2px solid var(--teal);outline-offset:1px;background:#fff}
+.route-stop.next{background:white;outline:1px dashed var(--sub)}
+.route-stop.done:not(.active){background:var(--teal)}
+.guide-next{margin:0;color:var(--sub);font-size:.92rem;font-weight:600}
+.camera-card{overflow:hidden}
+#screen-brush .video-wrap{width:100%;height:auto;aspect-ratio:4/3;border-radius:0;background:#243638}
+.camera-caption{padding:8px 12px;flex-wrap:wrap;color:var(--sub);font-size:.86rem}
+.camera-caption span:first-child{font-weight:700}
+.paused-banner{position:absolute;inset:auto 6px 8px;max-width:max-content;margin:auto;background:#fff;color:#76254b;border-radius:12px;padding:4px 12px;text-align:center;font-weight:750;font-size:clamp(.92rem,1.9vw,1.45rem);line-height:1.35}
+#screen-brush.timer-only .brush-top,#screen-brush.timer-only .brush-layout{max-width:540px}
+#screen-brush.timer-only .brush-layout{display:block}
+@media(max-width:680px){
+  #screen-brush.active{justify-content:flex-start;gap:10px;padding:10px 12px}
+  .brush-layout{grid-template-columns:minmax(0,1fr);gap:10px}
+  .brush-card{padding:13px;border-radius:18px}
+  .guide-instruction{margin:7px 0 10px}
+  #mouth-map svg{height:clamp(132px,24svh,190px)}
+  .route-strip{margin-top:12px}
+  .camera-card{width:min(100%,clamp(200px,42svh,340px));margin-inline:auto;border-radius:14px}
+  .camera-caption{font-size:.77rem;padding:5px 9px}
+  #screen-brush.timer-only{justify-content:center}
+  #screen-brush.timer-only #mouth-map svg{height:clamp(170px,34svh,260px)}
+}
+@media(min-width:681px) and (max-height:520px){
+  #screen-brush.active{padding:8px 12px;gap:6px}
+  .brush-card{padding:10px 15px}
+  .guide-instruction{margin:4px 0}
+  .route-strip{margin:9px 0}
+  #screen-brush .video-wrap{width:min(100%,calc((100svh - 120px)*4/3));margin-inline:auto}
+}
+
+.route-stop.done:not(.active)::after{content:"";position:absolute;width:5px;height:2px;border:solid white;border-width:0 0 1px 1px;top:1px;left:50%;transform:translateX(-50%) rotate(-45deg)}
+.camera-starting .paused-banner,.camera-starting .blob-dot{visibility:hidden}
+.camera-starting .video-wrap::after{content:"カメラを じゅんび中";position:absolute;inset:0;display:grid;place-items:center;color:white}

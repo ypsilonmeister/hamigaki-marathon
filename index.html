@@ -50,28 +50,36 @@
 </section>
 
 <!-- BRUSH -->
-<section id="screen-brush" class="screen">
+<section id="screen-brush" class="screen" aria-label="はみがき中">
+  <div class="brush-top">
+    <div class="session-time">
+      <svg class="timer-ring" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="ring-bg"/><circle cx="60" cy="60" r="52" class="ring-fg" id="ring-fg"/></svg>
+      <span>のこり <strong id="time-left">3:00</strong></span>
+    </div>
+    <button id="btn-finish-early" class="secondary">おわる</button>
+  </div>
   <div class="brush-layout">
-    <div class="video-wrap">
-      <video id="brush-video" autoplay playsinline muted></video>
-      <canvas id="track-canvas" width="320" height="240" hidden></canvas>
-      <div class="face-guide brush-guide" id="brush-face-guide"></div>
-      <div id="blob-dot" class="blob-dot" hidden></div>
-      <div id="paused-banner" class="paused-banner" hidden>とまってるよ</div>
-    </div>
-    <div class="side">
-      <div class="ring-wrap">
-        <svg viewBox="0 0 120 120" class="ring">
-          <circle cx="60" cy="60" r="52" class="ring-bg"/>
-          <circle cx="60" cy="60" r="52" class="ring-fg" id="ring-fg"/>
-        </svg>
-        <div class="ring-center"><span id="time-left">3:00</span><small>あと</small></div>
+    <section class="brush-card" aria-label="みがく場所のガイド">
+      <div class="guide-head"><span>いま みがくところ</span><span id="guide-step"></span></div>
+      <div class="guide-instruction" aria-hidden="true"><h2 id="guide-location"></h2><span id="guide-surface"></span></div>
+      <p id="zone-label" class="sr-only" aria-live="polite" aria-atomic="true"></p>
+      <div class="mouth-panel">
+        <div id="mouth-map"></div>
+        <p class="map-caption">かがみと おなじ むき</p>
       </div>
-      <p id="zone-label" class="zone-label">表・右上のおくば</p>
-      <div id="mouth-map"></div>
-      <p id="live-stats" class="note"></p>
-      <button id="btn-finish-early" class="secondary">おわる</button>
-    </div>
+      <div class="route-strip" id="zone-route" aria-hidden="true"></div>
+      <p class="guide-next" id="guide-next"></p>
+    </section>
+    <section class="camera-card" id="brush-camera" aria-label="カメラのプレビュー">
+      <div class="video-wrap">
+        <video id="brush-video" autoplay playsinline muted></video>
+        <canvas id="track-canvas" width="320" height="240" hidden></canvas>
+        <div class="face-guide brush-guide" id="brush-face-guide"></div>
+        <div id="blob-dot" class="blob-dot" hidden></div>
+        <div id="paused-banner" class="paused-banner" hidden>カメラを じゅんび中</div>
+      </div>
+      <div class="camera-caption"><span>じぶんの かがみ</span><span id="live-stats"></span></div>
+    </section>
   </div>
 </section>
 
