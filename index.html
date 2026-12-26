@@ -23,6 +23,17 @@
     </fieldset>
     <button id="btn-start" class="primary huge">ぼうけんへ！</button>
     <button id="btn-timer-mode" class="secondary">タイマーだけで はじめる</button>
+    <div id="stellar-start">
+      <button id="btn-stellar" type="button" class="stellar-entry">
+        <svg viewBox="0 0 48 48" width="42" height="42" aria-hidden="true" focusable="false">
+          <circle cx="24" cy="24" r="20" fill="#243e69" stroke="#54749e"/>
+          <path d="M10 32Q18 13 37 10Q34 29 15 36Z" fill="#f6eddb" stroke="#87d6e7" stroke-width="1.4"/>
+          <circle cx="27" cy="21" r="4" fill="#68cbd2"/><path d="M15 28 7 29 9 38 18 36M16 35l-5 6" fill="#fa9776" stroke="#f6bd7b" stroke-width="1.5" stroke-linejoin="round"/>
+          <path d="M10 9v6m-3-3h6m24 19v8m-4-4h8" stroke="#ffe6a0" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        <span><strong>星のずかん・宇宙船</strong><small id="stellar-start-status">星をえらんで、宇宙へ</small></span><span class="stellar-entry-arrow" aria-hidden="true">›</span>
+      </button>
+    </div>
     <div class="start-record">
       <p class="marathon-total">これまでのマラソン <strong id="start-total-distance">0.00</strong> <span>（顔幅=1）</span></p>
       <div class="row"><button id="btn-calibrate" class="secondary">歯ブラシの色を登録する</button>
@@ -101,12 +112,24 @@
 <section id="screen-result" class="screen">
   <h2>おつかれさま！</h2>
   <section class="card result-adventure" id="result-adventure" aria-label="ぼうけんの おはなし"></section>
+  <div id="stellar-result" aria-label="宇宙の旅の記録"></div>
   <div class="card" id="result-summary"></div>
   <details class="card" id="adult-details"><summary>おとな用：くわしい記録（ゾーンごと）</summary><div id="result-zones"></div></details>
   <div class="row">
     <button class="primary nav-start">スタートへ</button>
+    <button id="btn-result-stellar" type="button" class="secondary stellar-result-link">✦ 星のずかん・宇宙船</button>
     <button id="btn-result-history" class="secondary">りれきを見る</button>
   </div>
+</section>
+
+<!-- STELLAR: only before and after brushing, never demands interaction mid-session. -->
+<section id="screen-stellar" class="screen" aria-labelledby="stellar-title">
+  <div class="stellar-top">
+    <button id="btn-stellar-back" type="button" class="stellar-back">‹ もどる</button>
+    <h2 id="stellar-title">✦ 星をめぐる旅</h2>
+  </div>
+  <p id="stellar-notice" role="status" aria-live="polite"></p>
+  <div id="stellar-content"></div>
 </section>
 
 <!-- HISTORY -->
@@ -117,7 +140,7 @@
   <div class="card"><h3>ぼうけんマップ</h3><div id="journey"></div></div>
   <div class="card"><h3>最近7日（有効時間・秒）</h3><div id="hist-chart" class="chart"></div></div>
   <div class="card"><h3>記録</h3><div id="hist-list"></div></div>
-  <details class="card"><summary>おとな用： バックアップと復元</summary><p class="hint">記録と色登録の設定を、1つのファイルにまとめます。端末を替えるときや、万一に備えて保存しておいてください。</p><button id="btn-export" class="secondary">バックアップを書き出す（記録と設定）</button><button id="btn-import" class="secondary">バックアップを読み込む（復元）</button><input type="file" id="import-file" accept="application/json" hidden></details>
+  <details class="card"><summary>おとな用： バックアップと復元</summary><p class="hint">記録・色登録の設定・星のぼうけんを、1つのファイルにまとめます。端末を替えるときや、万一に備えて保存しておいてください。宇宙の進捗がある端末では、進捗の上書き・合算はしません。</p><button id="btn-export" class="secondary">バックアップを書き出す（記録と設定）</button><button id="btn-import" class="secondary">バックアップを読み込む（復元）</button><input type="file" id="import-file" accept="application/json" hidden></details>
   <button class="secondary nav-start">戻る</button>
 </section>
 </main>

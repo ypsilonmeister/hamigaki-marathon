@@ -46,8 +46,8 @@ export function mergeImported(cur, arr){
 }
 export function crossedMilestones(before, after){ return MILESTONES.filter(m=>before<m.at && after>=m.at); }
 // バックアップ（記録＋色登録などの設定を1ファイルにまとめる）。復元は旧形式（記録だけの配列）も受け付ける
-export function buildBackup({sessions, calibration}, exportedAt){
-  return {app:"hamigaki-marathon", kind:"backup", version:1, exportedAt, sessions:sanitizeSessions(sessions||[]), calibration: validCalibration(calibration)};
+export function buildBackup({sessions, calibration, stellar}, exportedAt){
+  return {app:"hamigaki-marathon", kind:"backup", version:stellar?2:1, exportedAt, sessions:sanitizeSessions(sessions||[]), calibration: validCalibration(calibration), ...(stellar?{stellar}:{})};
 }
 export function validCalibration(c){
   if(!c || typeof c!=="object") return null;
@@ -57,6 +57,6 @@ export function validCalibration(c){
 }
 export function parseBackup(json){
   if(Array.isArray(json)) return {sessions:json, calibration:null, legacy:true};
-  if(json && typeof json==="object" && Array.isArray(json.sessions)) return {sessions:json.sessions, calibration:validCalibration(json.calibration), legacy:false};
+  if(json && typeof json==="object" && Array.isArray(json.sessions)) return {sessions:json.sessions, calibration:validCalibration(json.calibration), stellar:json.stellar, legacy:false};
   return null;
 }
