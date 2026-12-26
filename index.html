@@ -15,13 +15,20 @@
 <main>
 <!-- START -->
 <section id="screen-start" class="screen active">
-  <div class="card big">
-    <p class="marathon-total">これまでのマラソン<br><strong id="start-total-distance">0.00</strong> <span>（顔幅=1）</span></p>
-    <button id="btn-start" class="primary huge">はじめる</button>
-    <button id="btn-timer-mode" class="secondary">タイマーだけのモード</button>
-    <button id="btn-calibrate" class="secondary">歯ブラシの色を登録する</button>
-    <button id="btn-history" class="secondary">りれきを見る</button>
-    <p id="calib-status" class="note"></p>
+  <div class="card big start-adventure">
+    <fieldset class="adventure-picker">
+      <legend>きょうは どこへ いこう？</legend>
+      <p class="adventure-hint">どのコースも 3ぷんの ぼうけん</p>
+      <div id="adventure-choices"></div>
+    </fieldset>
+    <button id="btn-start" class="primary huge">ぼうけんへ！</button>
+    <button id="btn-timer-mode" class="secondary">タイマーだけで はじめる</button>
+    <div class="start-record">
+      <p class="marathon-total">これまでのマラソン <strong id="start-total-distance">0.00</strong> <span>（顔幅=1）</span></p>
+      <div class="row"><button id="btn-calibrate" class="secondary">歯ブラシの色を登録する</button>
+      <button id="btn-history" class="secondary">りれきを見る</button></div>
+      <p id="calib-status" class="note"></p>
+    </div>
   </div>
 </section>
 
@@ -67,7 +74,14 @@
         <div id="mouth-map"></div>
         <p class="map-caption">かがみと おなじ むき</p>
       </div>
-      <div class="route-strip" id="zone-route" aria-hidden="true"></div>
+      <div class="adventure-panel" id="adventure-panel">
+        <p id="adventure-chapter"></p>
+        <div class="adventure-panorama">
+          <div id="adventure-scene"></div>
+          <div id="adventure-traveler" aria-hidden="true"></div>
+          <div class="route-strip" id="zone-route" aria-hidden="true"></div>
+        </div>
+      </div>
       <p class="guide-next" id="guide-next"></p>
     </section>
     <section class="camera-card" id="brush-camera" aria-label="カメラのプレビュー">
@@ -86,6 +100,7 @@
 <!-- RESULT -->
 <section id="screen-result" class="screen">
   <h2>おつかれさま！</h2>
+  <section class="card result-adventure" id="result-adventure" aria-label="ぼうけんの おはなし"></section>
   <div class="card" id="result-summary"></div>
   <details class="card" id="adult-details"><summary>おとな用：くわしい記録（ゾーンごと）</summary><div id="result-zones"></div></details>
   <div class="row">

@@ -2,6 +2,7 @@
 import { ZONES, TOTAL_SEC, FRAME_W } from "../config.js";
 import { show } from "./screens.js";
 import { guideFor, mouthSVG } from "./mouth-guide.js";
+import { prepareAdventure, showAdventureStep } from "./adventure-view.js";
 const $ = s=>document.querySelector(s);
 let lastZone=-1;
 
@@ -13,6 +14,7 @@ function drawZone(index){
   if(index===lastZone) return;
   if(lastZone>=0 && lastZone+1<ZONES.length) $("#zone-"+(lastZone+1)).classList.remove("next");
   lastZone=index;
+  showAdventureStep(index);
   if(index+1<ZONES.length) $("#zone-"+(index+1)).classList.add("next");
   const zone=ZONES[index], guide=guideFor(zone);
   $("#mouth-map").innerHTML=mouthSVG(guide);
@@ -32,7 +34,7 @@ function setMode(timerOnly){
   $("#brush-camera").hidden=timerOnly;
 }
 export function prepareBrush({cal,timerOnly}){
-  lastZone=-1; buildRoute(); drawZone(0);
+  lastZone=-1; prepareAdventure(); buildRoute(); drawZone(0);
   $("#zone-0").classList.add("active");
   $("#screen-brush").classList.toggle("camera-starting", !timerOnly);
   $("#brush-face-guide").style.width=(cal.faceWidthPx/FRAME_W*100)+"%";
