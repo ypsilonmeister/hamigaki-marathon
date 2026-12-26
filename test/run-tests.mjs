@@ -96,7 +96,10 @@ await check("歯の図: 15ゾーンの対象歯・面。前歯の表だけ上下
     assert.deepEqual(new Set(selected),new Set(parts));
     assert.equal(g.face,face);
     assert.equal(selected.length,parts.reduce((n,p)=>n+(p.endsWith("F")?4:3),0));
-    assert.equal((svg.match(/class="guide-mark"/g)||[]).length,selected.length);
+    assert.equal((svg.match(/class="guide-face"/g)||[]).length,selected.length);
+    assert.equal((svg.match(/class="guide-arrow"/g)||[]).length,face==="kamu"?0:parts.length);
+    assert.equal((svg.match(/class="guide-cross"/g)||[]).length,face==="kamu"?selected.length:0);
+    assert.equal((svg.match(new RegExp('data-surface="'+face+'"',"g"))||[]).length,selected.length);
   }
 });
 const { localDateStr, addDays } = await import("../js/util.js");

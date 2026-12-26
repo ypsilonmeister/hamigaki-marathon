@@ -61,8 +61,14 @@ body:has(#screen-brush.active) header,body:has(#screen-brush.active) footer{disp
 .oral-cavity{fill:#fbede9}
 .gum{stroke:#e7b8b4;stroke-width:25;stroke-linecap:round;fill:none}
 .guide-tooth .crown{fill:#fffdf9;stroke:#a9988e;stroke-width:1.4}
-.guide-tooth.selected .crown{fill:#8bdfc3;stroke:#005f55;stroke-width:2.7}
-.guide-mark{fill:none;stroke:#073e39;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+/* Whole teeth stay ivory; only the surface to brush is filled. Arrows point
+   from outside/inside toward the corresponding band, never across the tooth. */
+.guide-tooth.selected .crown{fill:#fffdf9;stroke:#436b63;stroke-width:1.8}
+.guide-face{fill:#00665d;stroke:#004e47;stroke-width:.55}
+.guide-cross,.guide-arrow,.guide-arrow-halo{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.guide-cross{stroke:#fff;stroke-width:1.6}
+.guide-arrow{stroke:#004e47;stroke-width:2.7}
+.guide-arrow-halo{stroke:#f0f7f3;stroke-width:5}
 .map-label{fill:#49666a;font:700 11px system-ui,sans-serif;text-anchor:middle}
 .map-caption{margin:2px 0 0;color:var(--sub);font-size:.78rem}
 .route-strip{display:flex;gap:4px;align-items:center;margin:17px 1px 9px}

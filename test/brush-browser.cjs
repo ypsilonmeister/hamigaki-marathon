@@ -89,7 +89,30 @@ const captures = process.env.SCREENSHOT_DIR;
         });
       }));
       assert.equal(await page.locator(".route-stop.done:not(.active)").count(),i);
-      if(i===12)await capture(page,"phone-front");
+      // Verify actual rendered SVG geometry, not just the zone's label:
+      // the full half-band must fill its face and leave the opposite face
+      // white. An arrow points from the marked side towards each target.
+      assert(await page.locator(".guide-face").evaluateAll((els,face)=>els.every(el=>{
+        const inFace=(x,y)=>el.isPointInFill(new DOMPoint(x,y));
+        const box=el.getBBox();
+        const g=el.closest(".guide-tooth");
+        const matrix=g.getScreenCTM();
+        const center=new DOMPoint(0,0).matrixTransform(matrix);
+        const sample=new DOMPoint(0,face==="omote"?-4:face==="ura"?4:0).matrixTransform(matrix);
+        const svg=el.ownerSVGElement;
+        const origin=new DOMPoint(140,87).matrixTransform(svg.getScreenCTM());
+        const outward=(sample.x-center.x)*(center.x-origin.x)+(sample.y-center.y)*(center.y-origin.y);
+        if(face==="omote")return box.width>=20 && box.height>=10 && inFace(0,-4) && inFace(5,-4) && !inFace(0,4) && !inFace(0,0) && outward>0;
+        if(face==="ura")return box.width>=20 && box.height>=10 && inFace(0,4) && inFace(5,4) && !inFace(0,-4) && !inFace(0,0) && outward<0;
+        return inFace(0,0)&&!inFace(0,-7)&&!inFace(0,7)&&outward===0;
+      }),face));
+      assert.equal(await page.locator(".guide-arrow").count(),face==="kamu"?0:parts.length);
+      assert(await page.locator(".guide-arrow").evaluateAll((els,face)=>els.every(el=>{
+        const start=el.getPointAtLength(0), end=el.getPointAtLength(11);
+        return face==="omote"?start.y<end.y&&end.y<0:start.y>end.y&&end.y>0;
+      }),face));
+      const names={0:"phone-right-outer",4:"phone-right-inner",8:"phone-right-chewing",10:"phone-left-lower-chewing",12:"phone-front",13:"phone-upper-front-inner",14:"phone-lower-front-inner"};
+      if(names[i])await capture(page,names[i]);
       await page.evaluate(s=>window.advanceBrush(s),duration);
     }
     await page.waitForSelector("#screen-result.active");
