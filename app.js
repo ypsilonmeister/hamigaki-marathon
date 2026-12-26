@@ -8,6 +8,7 @@ import * as camera from "./js/camera.js";
 import * as audio from "./js/audio.js";
 import { requestWakeLock } from "./js/wakelock.js";
 import { show } from "./js/ui/screens.js";
+import { initAdventureChoices } from "./js/ui/adventure-view.js";
 import { brushView } from "./js/ui/brush-view.js";
 import { renderResult } from "./js/ui/result-view.js";
 import { renderHistory, renderStartTotal } from "./js/ui/history-view.js";
@@ -89,4 +90,4 @@ $("#btn-export").addEventListener("click", ()=>{
 });
 $("#btn-result-history").addEventListener("click", ()=>{ refreshHistory(); show("screen-history"); });
 
-updateCalibStatus(); refreshStartTotal();
+initAdventureChoices(); updateCalibStatus(); refreshStartTotal();

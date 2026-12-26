@@ -108,3 +108,94 @@ body:has(#screen-brush.active) header,body:has(#screen-brush.active) footer{disp
 .route-stop.done:not(.active)::after{content:"";position:absolute;width:5px;height:2px;border:solid white;border-width:0 0 1px 1px;top:1px;left:50%;transform:translateX(-50%) rotate(-45deg)}
 .camera-starting .paused-banner,.camera-starting .blob-dot{visibility:hidden}
 .camera-starting .video-wrap::after{content:"カメラを じゅんび中";position:absolute;inset:0;display:grid;place-items:center;color:white}
+
+/* 一回の冒険。既存のゾーン進行を風景の上の道にし、カメラ・歯の図の邪魔をしない。 */
+.start-adventure{border:1px solid #d6dfd8;padding:clamp(12px,4vw,24px);color:#203e42}
+.adventure-picker{border:0;padding:0;margin:0;min-width:0}
+.adventure-picker legend{font-size:clamp(1.2rem,4.5vw,1.55rem);font-weight:750;width:100%}
+.adventure-hint{font-size:.85rem;color:#49666a;margin:.35rem 0 1rem}
+#adventure-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.course-option{position:relative;cursor:pointer;min-width:0;display:block}
+.course-tile{display:flex;flex-direction:column;align-items:center;height:100%;text-align:center;border:2px solid #bdcbc2;border-radius:13px;overflow:hidden;background:#fff;padding:0 0 7px;transition:border-color .15s}
+.course-tile::after{content:"";width:12px;height:12px;margin-top:4px;border:1px solid #819b90;border-radius:50%;background:#fff}
+.course-option input:checked+.course-tile{border-color:#006b62;box-shadow:0 0 0 2px #006b62;background:#edf8f1}
+.course-option input:checked+.course-tile::after{background:#006b62;box-shadow:inset 0 0 0 2px white}
+.course-option input:focus-visible+.course-tile{outline:3px solid #17495c;outline-offset:3px}
+.course-art{display:block;width:100%;overflow:hidden;aspect-ratio:2.25;background:#e0f2d8}
+.course-art svg{display:block;width:100%;height:100%;object-fit:cover}
+.course-name{font-weight:800;font-size:1rem;margin-top:6px}
+.course-mission{font-size:clamp(.7rem,2.6vw,.86rem);line-height:1.25;color:#3a595c;padding:2px 3px 0}
+.start-adventure #btn-start{background:#006b62;border-color:#006b62;color:#fff;width:100%;margin:16px 0 8px;padding:12px}
+.start-adventure #btn-timer-mode{background:#fff;border:1px solid #81918e;color:#203e42;margin:0;width:100%;min-height:44px;padding:8px 4px;font-size:1rem}
+.start-record{border-top:1px solid #d6dfd8;margin-top:16px;padding-top:8px}
+.start-record .marathon-total{font-size:.85rem;margin:4px 0;color:#49666a}
+.start-record .marathon-total strong{font-size:1.2rem;color:#203e42}
+.start-record button{font-size:.82rem;border:1px solid #b4c2bc;padding:7px 10px;margin:4px;min-height:40px}
+.start-record .note{font-size:.77rem;margin:4px 0}
+.adventure-panel{margin:10px 0 7px;min-width:0}
+#adventure-chapter{font-size:.84rem;font-weight:750;line-height:1.3;color:#203e42;margin:0 0 4px}
+.adventure-panorama{position:relative;overflow:hidden;border-radius:10px;border:1px solid #bacbbb;background:#e0f2d8;height:clamp(50px,8.6svh,76px)}
+#adventure-scene,#adventure-scene svg{display:block;width:100%;height:100%}
+#adventure-scene svg{position:absolute;left:0;top:0;width:100%;height:100%}
+#adventure-panel[data-course="space"] .adventure-panorama{background:#233752}
+#adventure-panel[data-course="ocean"] .adventure-panorama{background:#c9eef4}
+/* Place the original fifteen controls exactly on the road. The avatar steps only when a zone changes. */
+.adventure-panorama .route-strip{position:absolute;left:6%;right:6%;bottom:5px;gap:3px;align-items:center;padding:0;margin:0}
+.adventure-panorama .route-stop{border:1px solid #fff8;box-shadow:0 1px 1px #263c4040;background:#dbe4df}
+.adventure-panorama .route-stop.active{height:10px;border-color:#fff;background:#fff}
+.adventure-panorama .route-stop.done:not(.active){background:#006b62}
+#adventure-traveler{position:absolute;bottom:15px;width:34px;height:24px;transform:translateX(-50%);filter:drop-shadow(0 1px 1px #173d4380);transition:left .35s ease-out}
+#adventure-traveler svg{display:block;width:100%;height:100%}
+.result-adventure{padding:0;overflow:hidden;text-align:left;color:#203e42;border:1px solid #d6dfd8}
+.result-landscape{background:#e0f2d8;overflow:hidden}
+.result-landscape svg{display:block;width:100%;height:auto}
+.adventure-ending{padding:12px 18px 16px}
+.adventure-ending>span{font-size:.83rem;color:#006b62;font-weight:750}
+.adventure-ending h3{font-size:clamp(1.25rem,4vw,1.7rem);line-height:1.3;margin:4px 0}
+.adventure-ending p{font-size:.95rem;color:#49666a;margin:5px 0 0}
+@media(max-width:680px){
+  .start-adventure{margin:0 auto}
+  #screen-start{padding:8px 12px}
+  .adventure-panorama{height:58px}
+  .adventure-panel{margin-top:7px}
+  .course-tile{padding-bottom:5px}
+}
+@media(max-height:520px) and (min-width:681px){
+  .adventure-panel{margin:5px 0}
+  .adventure-panorama{height:46px}
+  #adventure-traveler{height:21px;width:32px;bottom:13px}
+}
+@media(prefers-reduced-motion:reduce){
+  #adventure-traveler,.course-tile{transition:none}
+}
+
+/* Short portraits retain the complete camera preview without reducing the
+   mouth guide to a text-only label. */
+@media(max-width:680px) and (max-height:700px){
+  #screen-brush:not(.timer-only) .brush-card{padding:10px}
+  #screen-brush:not(.timer-only) .mouth-panel{padding:4px 0}
+  #screen-brush:not(.timer-only) .adventure-panel{margin:4px 0}
+  #screen-brush:not(.timer-only) .brush-layout{gap:6px}
+  #screen-brush:not(.timer-only) .guide-next{font-size:.85rem}
+  #screen-brush:not(.timer-only) .guide-instruction{gap:3px 6px;margin:5px 0 7px}
+  #screen-brush:not(.timer-only) #guide-location{font-size:1.18rem}
+  #screen-brush:not(.timer-only) #guide-surface{font-size:.86rem;padding:.1em .4em}
+  #screen-brush:not(.timer-only) .adventure-panorama{height:46px}
+  #screen-brush:not(.timer-only) #adventure-traveler{height:21px;width:32px;bottom:13px}
+  #screen-brush:not(.timer-only) .camera-card{width:min(100%,clamp(200px,36svh,250px))}
+  #screen-brush:not(.timer-only) #mouth-map svg{height:132px}
+}
+body:has(#screen-result.active) header{display:none}
+#screen-result h2{color:#203e42;margin:12px 0 18px}
+#screen-result #result-summary{padding:12px 10px;border:1px solid #d6dfd8}
+.result-metrics{display:grid;grid-template-columns:1fr 1fr;align-items:center;color:#49666a;font-size:.88rem}
+.result-metrics p{margin:0;padding:5px;line-height:1.5}
+.result-metrics p+p{border-left:1px solid #d6dfd8}
+.result-metrics strong{font-variant-numeric:tabular-nums;font-size:1.2rem;color:#203e42}
+#result-summary .note{margin:8px 0 0;font-size:.8rem}
+#result-zones{overflow-x:auto;font-size:.86rem}
+#screen-result .row button{border:1px solid #81918e;font-size:1rem;min-height:44px}
+#screen-result .row .primary{background:#006b62;color:#fff;border-color:#006b62}
+@keyframes arrival{from{opacity:.65;transform:scale(.985)}to{opacity:1;transform:scale(1)}}
+#result-adventure[data-completed="true"] .result-landscape{animation:arrival .4s ease-out}
+@media(prefers-reduced-motion:reduce){#result-adventure[data-completed="true"] .result-landscape{animation:none}}

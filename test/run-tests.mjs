@@ -102,6 +102,23 @@ await check("歯の図: 15ゾーンの対象歯・面。前歯の表だけ上下
     assert.equal((svg.match(new RegExp('data-surface="'+face+'"',"g"))||[]).length,selected.length);
   }
 });
+const { COURSES, courseId, adventureFor, sceneSVG } = await import("../js/ui/adventure.js");
+await check("一回の冒険: 3コース共通の15歩と4章、完走だけゴール・不明な選択は森", () => {
+  assert.deepEqual(Object.keys(COURSES),["forest","ocean","space"]);
+  assert.equal(courseId("__proto__"),"forest");
+  assert.equal(courseId("not-a-course"),"forest");
+  for (const id of Object.keys(COURSES)) {
+    const chapters=ZONES.map((_,i)=>adventureFor(id,i).chapter);
+    assert.deepEqual(chapters,[0,0,0,0,1,1,1,1,2,2,2,2,3,3,3]);
+    assert.equal(new Set(ZONES.map((_,i)=>adventureFor(id,i).progress)).size,15);
+    assert.equal(adventureFor(id,14).completed,false);
+    assert.equal(adventureFor(id,14).chapter,3);
+    assert.equal(adventureFor(id,14,true).chapter,4);
+    assert.equal(adventureFor(id,14,true).progress,1);
+    assert.equal(new Set([0,1,2,3,4].map(i=>sceneSVG(id,i))).size,5);
+  }
+  assert.equal(TOTAL_SEC,180);
+});
 const { localDateStr, addDays } = await import("../js/util.js");
 const { marathonTotal, milestoneReachedDates, streakDays, sanitizeSessions, mergeImported, crossedMilestones, buildBackup, parseBackup, validCalibration } = await import("../js/records.js");
 const { classifySegment, findBlob, faceRoi, softColorScore, createTrackerState, trackFrame } = await import("../js/tracking.js");
