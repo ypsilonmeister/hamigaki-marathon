@@ -72,10 +72,10 @@ const key="hamigaki-stellar-v1", hk="hamigaki-sessions-v1";
     // its own prefix and prepares every new game module for offline use.
     const ctx=await context(), page=await init(ctx);
     await page.goto(url+"seed-cache.html");
-    await page.evaluate(async()=>{await caches.open("hamigaki-v13");await caches.open("unrelated-check");});
+    await page.evaluate(async()=>{await caches.open("hamigaki-v14");await caches.open("unrelated-check");});
     await page.goto(url);
     await page.evaluate(async()=>{await navigator.serviceWorker.ready;});
-    await page.waitForFunction(async()=>{const k=await caches.keys();return k.includes("hamigaki-v14")&&!k.includes("hamigaki-v13")&&k.includes("unrelated-check");},undefined,{polling:50});
+    await page.waitForFunction(async()=>{const k=await caches.keys();return k.includes("hamigaki-v15")&&!k.includes("hamigaki-v14")&&k.includes("unrelated-check");},undefined,{polling:50});
     assert(await page.evaluate(async()=>Boolean(await caches.match("./js/stellar.js"))&&Boolean(await caches.match("./js/ui/stellar-view.js"))));
     await cockpit(page);
     assert.equal(await page.locator("[data-star-card]").count(),9);
@@ -133,9 +133,25 @@ const key="hamigaki-stellar-v1", hk="hamigaki-sessions-v1";
     await waitPoints(page,30);
     v=await state(page);assert.equal(v.routes.altair,undefined);assert.equal(v.points,30);
     assert(await page.locator("#stellar-result").textContent().then(t=>t.includes("+10")&&!t.includes("今回の飛距離")));
+    // Upgrade an already owned item for the exact same 25P; verify Lv.2 and next flight.
+    await cockpit(page,true);
+    const engine=page.locator('button[data-upgrade="engine"]');
+    assert.equal(await engine.getAttribute("data-level"),"1");
+    assert(await engine.isEnabled());
+    assert((await engine.textContent()).includes("25 P"));
+    const beforeRepeat={...v};
+    await engine.click();await waitPoints(page,5);
+    v=await state(page);
+    assert.equal(v.upgrades.filter(id=>id==="engine").length,2);
+    assert.equal(await engine.getAttribute("data-level"),"2");
+    assert(await engine.isDisabled());
+    assert((await page.locator(".stellar-range").textContent()).includes("54"));
+    assert.deepEqual(v.claims,beforeRepeat.claims);assert.deepEqual(v.routes,beforeRepeat.routes);
+    await capture(page,"stellar-phone-level2");
     await page.reload();assert.deepEqual(await state(page),v);
     await cockpit(page);
     assert.equal(await page.locator(".stellar-star-card.reached").count(),2);
+    assert.equal(await page.locator('button[data-upgrade="engine"]').getAttribute("data-level"),"2");
     await back(page);
     // Export via the user's actual history button and download.
     await page.locator("#btn-history").click();await page.waitForSelector("#screen-history.active");
@@ -166,6 +182,23 @@ const key="hamigaki-stellar-v1", hk="hamigaki-sessions-v1";
     await importFile(restored,other);assert.deepEqual(await state(restored),v);
     await restoredCtx.close();
 
+    // Upgrade a real v1 installation without touching its points, visits or claims.
+    const oldCtx=await context(), oldPage=await init(oldCtx);await oldPage.goto(url);
+    const oldV1={...beforeRepeat,version:1};
+    await oldPage.evaluate(({k,old})=>localStorage.setItem(k,JSON.stringify(old)),{k:key,old:oldV1});
+    await oldPage.reload();await cockpit(oldPage);
+    assert.equal(await oldPage.locator('button[data-upgrade="engine"]').getAttribute("data-level"),"1");
+    assert.equal((await state(oldPage)).version,1);
+    await oldPage.locator('button[data-upgrade="engine"]').click();await waitPoints(oldPage,5);
+    const migrated=await state(oldPage);
+    assert.equal(migrated.version,2);assert.deepEqual(migrated.routes,oldV1.routes);assert.deepEqual(migrated.claims,oldV1.claims);
+    assert.equal(migrated.upgrades.filter(x=>x==="engine").length,2);
+    await back(oldPage);
+    await start(oldPage,{when:"2026-12-29T07:00:00+09:00"});
+    await waitPoints(oldPage,35);assert.equal((await state(oldPage)).routes.altair,54);
+    assert((await oldPage.locator("#stellar-result").textContent()).includes("54"));
+    await oldCtx.close();
+
     // Legacy import: actual distance 27 + timer-equivalent 13.5 -> 45P,
     // second file copy doesn't create any more.
     const legacyCtx=await context(), legacy=await init(legacyCtx);await legacy.goto(url);
@@ -190,8 +223,7 @@ const key="hamigaki-stellar-v1", hk="hamigaki-sessions-v1";
     assert.equal(race.points,30);assert.equal(race.routes.proxima,30);
     assert.equal(Object.keys(race.claims).length,1);
     assert.equal([await pa.locator("#stellar-result .stellar-arrival").count(),await pb.locator("#stellar-result .stellar-arrival").count()].reduce((a,b)=>a+b,0),1);
-    // Simultaneous click requests from separate tabs must not spend the same
-    // upgrade twice (storage event refresh can disable the second click).
+    // Simultaneous click requests for the same level must not spend it twice.
     await Promise.all([cockpit(pa,true),cockpit(pb,true)]);
     await Promise.all([pa.locator('button[data-upgrade="engine"]').dispatchEvent("click"),pb.locator('button[data-upgrade="engine"]').dispatchEvent("click")]);
     await waitPoints(pa,5);assert.deepEqual((await state(pb)).upgrades,["engine"]);
@@ -208,6 +240,6 @@ const key="hamigaki-stellar-v1", hk="hamigaki-sessions-v1";
       await lc.close();
     }
     assert.deepEqual(errors,[]);
-    console.log("PASS: 3min→30P→buy→36 flight→two stars; duplicate slot; forest partial; reload; backup/legacy; broken state; old cache cleanup/offline.");
+    console.log("PASS: 3min→30P→buy→36 flight→two stars; repeated 25P upgrade→Lv.2; duplicate slot; forest partial; reload; backup/legacy; broken state; old cache cleanup/offline.");
   }finally{await browser?.close();server.closeAllConnections();server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

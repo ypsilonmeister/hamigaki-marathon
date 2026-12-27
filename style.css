@@ -319,7 +319,6 @@ body:has(#screen-stellar.active) header,body:has(#screen-stellar.active) footer{
   body:has(#screen-start.active) .tagline{font-size:.78rem;line-height:1.4;margin:5px 0 7px}
 }
 #screen-stellar .stellar-upgrade-card button:disabled{background:#263b53;color:#c6d3e3;border-color:#587088}
-#screen-stellar .stellar-upgrade-card.owned button:disabled{color:#c9f4e7;border-color:#629088;background:#1a454c}
 .stellar-hero-main,.stellar-hero-side{min-width:0}
 @media(min-width:850px){
   .stellar-hero{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:center;gap:24px;padding:20px}

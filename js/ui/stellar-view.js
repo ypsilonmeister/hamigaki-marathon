@@ -72,12 +72,12 @@ function moduleIcon(index){
   return `<svg viewBox="0 0 44 44" aria-hidden="true" focusable="false">${parts[index%parts.length]}</svg>`;
 }
 function renderUpgradeCard(state,up,index,blocked){
-  const bought=state.upgrades.includes(up.id), affordable=state.points>=up.cost;
+  const level=state.upgrades.filter(id=>id===up.id).length, bought=level>0, affordable=state.points>=up.cost;
   const next=Math.floor(BASE_FLIGHT*(flightMultiplier(state)+up.boost/100)+1e-8);
   return `<article class="stellar-upgrade-card${bought?" owned":""}" data-upgrade-card="${text(up.id)}" tabindex="-1">
-    <span class="upgrade-icon">${moduleIcon(index)}</span><div class="upgrade-main"><h4>${text(up.name)} ${bought?'<span class="stellar-badge done">✓ そうび中</span>':""}</h4>
-    <p>${text(up.description)}</p><p class="upgrade-effect">${bought?`基本距離 +${num(up.boost)}%`:`<strong>${fullFlight(state)} → ${next}</strong> ひこう <small>（基本距離 +${num(up.boost)}%）</small>`}</p></div>
-    <button type="button" data-upgrade="${text(up.id)}" ${blocked||bought||!affordable?"disabled":""}>${bought?"こうにゅう済み":affordable?`${num(up.cost)} P で強化`:`${num(up.cost)} P 必要`}</button>
+    <span class="upgrade-icon">${moduleIcon(index)}</span><div class="upgrade-main"><h4>${text(up.name)} ${bought?'<span class="stellar-badge done">Lv.'+level+'</span>':'<span class="stellar-badge">未そうび</span>'}</h4>
+    <p>${text(up.description)}</p><p class="upgrade-effect"><strong>${fullFlight(state)} → ${next}</strong> ひこう <small>（基本距離 +${num(up.boost*level)}% → +${num(up.boost*(level+1))}%）</small></p></div>
+    <button type="button" data-upgrade="${text(up.id)}" data-level="${level}" ${blocked||!affordable?"disabled":""}>${affordable?`${num(up.cost)} P で Lv.${level+1} に強化`:`Lv.${level+1} には ${num(up.cost)} P 必要`}</button>
   </article>`;
 }
 
@@ -106,7 +106,7 @@ export function renderStellar(state,{message="",blocked=false}={}){
   <section id="stellar-atlas" class="stellar-atlas"><div class="stellar-section-head"><span>STAR ATLAS</span><h3>星のずかん</h3><p>好きな星を 行き先にえらべるよ。<br>ゲームの距離（ひこう）と、本当の距離（光年）は別だよ。</p></div>
     <div class="stellar-star-grid">${STARS.map(s=>renderStarCard(state,s,blocked)).join("")}</div>
   </section>
-  <section id="stellar-shop" class="stellar-shop"><div class="stellar-section-head"><span>SHIP WORKSHOP</span><h3>宇宙船の強化</h3><p>たまった P を使って、船のパーツをそうびするよ。それぞれ 1 回だけ購入できるよ。</p></div>
+  <section id="stellar-shop" class="stellar-shop"><div class="stellar-section-head"><span>SHIP WORKSHOP</span><h3>宇宙船の強化</h3><p>たまった P を使って、船のパーツをそうびするよ。同じ P で何度でもレベルアップ！ パーツごとに少しずつ飛距離がのびるよ。</p></div>
     <div class="stellar-shop-balance"><span>✦ つかえる P</span><strong>${num(state.points)} P</strong></div>
     <div class="stellar-upgrade-list">${UPGRADES.map((u,i)=>renderUpgradeCard(state,u,i,blocked)).join("")}</div>
     <p class="stellar-safety">歯みがきの回数や速さを増やす必要はないよ。ポイントはいつでも使えるよ。</p>
