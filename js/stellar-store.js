@@ -35,7 +35,7 @@ export function createStellarStore(backend,runLocked=noLock){
     read,
     initialize:history=>transact(state=>({state:migrateHistory(state,history)})),
     choose:id=>transact(state=>chooseStar(state,id)),
-    buy:id=>transact(state=>buyUpgrade(state,id)),
+    buy:(id,expectedLevel)=>transact(state=>Number.isSafeInteger(expectedLevel)?buyUpgrade(state,id,expectedLevel):({state,message:"装備のレベルを確認してね。"})),
     award:(record,plan)=>transact(state=>creditSession(state,record,plan)),
     restore:(raw,history)=>transact(state=>{
       if(raw===undefined){

@@ -47,7 +47,7 @@ $("#stellar-content").addEventListener("click",async e=>{
   const target=button.dataset.target, upgrade=button.dataset.upgrade;
   button.disabled=true;
   let result;
-  try{result=target?await stellarStore.choose(target):await stellarStore.buy(upgrade);}
+  try{result=target?await stellarStore.choose(target):await stellarStore.buy(upgrade,Number(button.dataset.level));}
   catch{result={...stellarStore.read(),blocked:true,message:"宇宙の記録を確認できませんでした。"};}
   renderStellar(result.state,{message:result.message,blocked:result.blocked});
   refreshStellarStart();

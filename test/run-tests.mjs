@@ -119,7 +119,7 @@ await check("一回の冒険: 3コース共通の15歩と4章、完走だけゴ�
   }
   assert.equal(TOTAL_SEC,180);
 });
-const { STARS, UPGRADES, STELLAR_KEY, emptyStellar, validateStellar, livePoints, historyPoints, migrateHistory, flightPlan, creditSession, chooseStar, buyUpgrade, fullFlight, remaining, visitedCount }=await import("../js/stellar.js");
+const { STARS, UPGRADES, STELLAR_KEY, emptyStellar, validateStellar, livePoints, historyPoints, migrateHistory, flightPlan, creditSession, chooseStar, buyUpgrade, upgradeLevel, fullFlight, remaining, visitedCount }=await import("../js/stellar.js");
 const { createStellarStore }=await import("../js/stellar-store.js");
 const starRecord=(opts={})=>({id:"2026-12-21T00:00:00Z",date:"2026-12-21",slot:"asa",realSec:180,effectiveSec:180,effectiveDistance:27,completed:true,timerOnly:false,...opts});
 await check("宇宙: 新規の距離換算は実時間180秒までで速度・計測モードに依存せず、朝夜1件だけ",()=>{
@@ -170,8 +170,75 @@ await check("宇宙: 星を選び、ポイントで装備購入して航続距�
   assert.equal(fourth.outcome.arrived,false);assert.equal(fourth.outcome.applied,0);
   assert.deepEqual(validateStellar(fourth.state),fourth.state);
   assert.equal(validateStellar({...fourth.state,points:999999}),null);
-  assert.equal(validateStellar({...fourth.state,upgrades:["engine","engine"]}),null);
+  assert.equal(validateStellar({...fourth.state,upgrades:["engine","engine"]}),null); // 購入費を引いていない改変
   assert.equal(validateStellar({...fourth.state,routes:{...fourth.state.routes,proxima:31}}),null);
+});
+await check("宇宙: 3装備を同じ価格で繰り返し強化、加算効果・残高・旧版互換",()=>{
+  let s=emptyStellar();
+  for(let i=0;i<12;i++)s=creditSession(s,starRecord({id:"fund"+i,date:"2026-12-"+String(i+1).padStart(2,"0")}),flightPlan(s,"forest")).state;
+  assert.equal(s.points,360);
+  for(const item of UPGRADES){
+    for(let level=0;level<2;level++){
+      const previous=s, before=fullFlight(s);
+      s=buyUpgrade(s,item.id,level).state;
+      assert.equal(previous.points-s.points,item.cost);
+      assert.equal(upgradeLevel(s,item.id),level+1);
+      assert.equal(fullFlight(s)-before,item.boost*30/100);
+      assert.deepEqual(validateStellar(s),s);
+      assert.equal(buyUpgrade(s,item.id,level).state,s);
+    }
+  }
+  assert.equal(s.points,90);assert.equal(fullFlight(s),102);
+  assert.equal(validateStellar({...s,version:1}),null);
+  assert.equal(validateStellar({...s,points:s.points+1}),null);
+  const old={...s,version:1,upgrades:["engine","sail","warp"],points:225};
+  assert.deepEqual(validateStellar(old),{...old,version:2});
+  assert.equal(fullFlight(validateStellar(old)),66);
+  const plan=flightPlan(chooseStar(s,"rigel").state,"space");
+  s=buyUpgrade(s,"engine",2).state;
+  assert.equal(fullFlight(s),108);
+  const result=creditSession(s,starRecord({id:"inflight",date:"2026-12-20"}),plan);
+  assert.equal(result.outcome.flight,102);
+  assert.deepEqual(validateStellar(result.state),result.state);
+});
+await check("宇宙: 旧最大倍率を超える航路も保存、通常の30P/朝夜上限は維持",()=>{
+  const history=Array.from({length:4},(_,i)=>starRecord({id:"old"+i,date:"2026-11-"+String(i+1).padStart(2,"0")}));
+  let s=migrateHistory(emptyStellar(),history);
+  assert.equal(s.points,120);
+  s=buyUpgrade(s,"sail",0).state;
+  s=buyUpgrade(s,"sail",1).state;
+  s=buyUpgrade(s,"engine",0).state;
+  s=chooseStar(s,"rigel").state;
+  for(let i=0;i<4;i++){
+    const rec=starRecord({id:"new"+i,date:"2026-12-"+String(i+1).padStart(2,"0"),realSec:360,effectiveDistance:999});
+    let r=creditSession(s,rec,flightPlan(s,"space"));
+    assert.equal(r.outcome.points,30);
+    assert.equal(creditSession(r.state,{...rec,id:"copy"+i},flightPlan(r.state,"space")).outcome.duplicate,true);
+    assert.deepEqual(validateStellar(r.state),r.state);
+    s=buyUpgrade(r.state,"engine",i+1).state;
+  }
+  assert(s.routes.rigel>Math.floor(s.earned*2.2));
+  assert.deepEqual(validateStellar(s),s);
+});
+await check("宇宙: v1の装備をLv.1で復元し、資金が足りても同じレベルへの同時購入は一度だけ",async()=>{
+  let s=emptyStellar();
+  for(let i=0;i<4;i++)s=creditSession(s,starRecord({id:"save"+i,date:"2026-11-"+String(i+1).padStart(2,"0")}),flightPlan(s,"forest")).state;
+  s=buyUpgrade(s,"engine",0).state;
+  const old={...s,version:1};
+  const m=new Map([[STELLAR_KEY,JSON.stringify(old)]]);
+  const backend={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)};
+  const store=createStellarStore(backend);
+  assert.deepEqual(store.read().state,s);
+  assert.equal(JSON.parse(m.get(STELLAR_KEY)).version,1);
+  await Promise.all([store.buy("engine",1),store.buy("engine",1)]);
+  assert.equal(store.read().state.points,70);
+  assert.equal(upgradeLevel(store.read().state,"engine"),2);
+  assert.equal(JSON.parse(m.get(STELLAR_KEY)).version,2);
+  assert.equal((await store.buy("engine",2)).state.points,45);
+  const saved=store.read().state;
+  const freshMap=new Map(),fresh=createStellarStore({getItem:k=>freshMap.get(k)??null,setItem:(k,v)=>freshMap.set(k,v)});
+  await fresh.restore(saved,[]);assert.deepEqual(fresh.read().state,saved);
+  assert.equal(fullFlight(saved),48);
 });
 await check("宇宙: 保存・再読込・同時二重操作・破損・空端末バックアップ復元",async()=>{
   const m=new Map();
@@ -181,7 +248,7 @@ await check("宇宙: 保存・再読込・同時二重操作・破損・空端�
   const both=await Promise.all([store.award(r,p),store.award(r,p)]);
   assert.equal(both.filter(x=>x.outcome.arrived).length,1);
   assert.equal(store.read().state.points,30);
-  await Promise.all([store.buy("engine"),store.buy("engine")]);
+  await Promise.all([store.buy("engine",0),store.buy("engine",0)]);
   const saved=createStellarStore(backend).read().state;
   assert.equal(saved.points,5);assert.equal(fullFlight(saved),36);assert.equal(visitedCount(saved),1);
   await store.restore(saved,[]);assert.deepEqual(store.read().state,saved);
@@ -190,7 +257,7 @@ await check("宇宙: 保存・再読込・同時二重操作・破損・空端�
   await fresh.restore(saved,[]);assert.deepEqual(fresh.read().state,saved);
   m.set(STELLAR_KEY,"{invalid");
   const bad=await store.award(r,p);assert.equal(bad.blocked,true);assert.equal(m.get(STELLAR_KEY),"{invalid");
-  assert.equal((await store.buy("sail")).blocked,true);
+  assert.equal((await store.buy("sail",0)).blocked,true);
   const failing=createStellarStore({getItem:()=>null,setItem:()=>{throw Error("quota");}});
   const fail=await failing.award(r,p);assert.equal(fail.outcome.points,0);assert.equal(fail.blocked,true);
 });
