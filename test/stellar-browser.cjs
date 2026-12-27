@@ -65,17 +65,17 @@ const key="hamigaki-stellar-v1", hk="hamigaki-sessions-v1";
       return record;
     }
     async function back(p){await p.locator("#btn-stellar-back").click();await p.waitForSelector("#screen-start.active");}
-    async function cockpit(p,fromResult=false){await p.locator(fromResult?"#btn-result-stellar":"#btn-stellar").click();await p.waitForSelector("#screen-stellar.active");}
+    async function cockpit(p,fromResult=false,course="space"){await p.locator(fromResult?"#btn-result-stellar":"#btn-stellar").click();await p.waitForSelector("#screen-stellar.active");const tab=p.locator(`button[data-course-map="${course}"]`);if(await tab.getAttribute("aria-pressed")!=="true")await tab.click();}
     async function toStart(p){await p.locator("#screen-result .nav-start").click();await p.waitForSelector("#screen-start.active");}
 
     // Simulate an old cache and verify that the upgraded worker cleans only
     // its own prefix and prepares every new game module for offline use.
     const ctx=await context(), page=await init(ctx);
     await page.goto(url+"seed-cache.html");
-    await page.evaluate(async()=>{await caches.open("hamigaki-v14");await caches.open("unrelated-check");});
+    await page.evaluate(async()=>{await caches.open("hamigaki-v15");await caches.open("unrelated-check");});
     await page.goto(url);
     await page.evaluate(async()=>{await navigator.serviceWorker.ready;});
-    await page.waitForFunction(async()=>{const k=await caches.keys();return k.includes("hamigaki-v15")&&!k.includes("hamigaki-v14")&&k.includes("unrelated-check");},undefined,{polling:50});
+    await page.waitForFunction(async()=>{const k=await caches.keys();return k.includes("hamigaki-v16")&&!k.includes("hamigaki-v15")&&k.includes("unrelated-check");},undefined,{polling:50});
     assert(await page.evaluate(async()=>Boolean(await caches.match("./js/stellar.js"))&&Boolean(await caches.match("./js/ui/stellar-view.js"))));
     await cockpit(page);
     assert.equal(await page.locator("[data-star-card]").count(),9);
@@ -128,11 +128,11 @@ const key="hamigaki-stellar-v1", hk="hamigaki-sessions-v1";
     await page.locator(".stellar-hero").scrollIntoViewIfNeeded();
     await capture(page,"stellar-phone-two-stars");
     await back(page);
-    // Forest only earns points, even when stopping gently partway.
+    // Forest earns points and its own route progress, even when stopping gently partway.
     await start(page,{course:"forest",when:"2026-12-28T19:00:00+09:00",seconds:60});
     await waitPoints(page,30);
-    v=await state(page);assert.equal(v.routes.altair,undefined);assert.equal(v.points,30);
-    assert(await page.locator("#stellar-result").textContent().then(t=>t.includes("+10")&&!t.includes("今回の飛距離")));
+    v=await state(page);assert.equal(v.routes.altair,undefined);assert.equal(v.routes["forest-stump"],10);assert.equal(v.points,30);
+    assert(await page.locator("#stellar-result").textContent().then(t=>t.includes("+10")&&t.includes("今回の道のり")&&!t.includes("今回の飛距離")));
     // Upgrade an already owned item for the exact same 25P; verify Lv.2 and next flight.
     await cockpit(page,true);
     const engine=page.locator('button[data-upgrade="engine"]');
@@ -184,14 +184,14 @@ const key="hamigaki-stellar-v1", hk="hamigaki-sessions-v1";
 
     // Upgrade a real v1 installation without touching its points, visits or claims.
     const oldCtx=await context(), oldPage=await init(oldCtx);await oldPage.goto(url);
-    const oldV1={...beforeRepeat,version:1};
+    const {targets:unusedTargets,...oldSource}=beforeRepeat;const oldV1={...oldSource,version:1,routes:Object.fromEntries(Object.entries(oldSource.routes).filter(([id])=>!id.startsWith("forest-")&&!id.startsWith("ocean-")))};
     await oldPage.evaluate(({k,old})=>localStorage.setItem(k,JSON.stringify(old)),{k:key,old:oldV1});
     await oldPage.reload();await cockpit(oldPage);
     assert.equal(await oldPage.locator('button[data-upgrade="engine"]').getAttribute("data-level"),"1");
     assert.equal((await state(oldPage)).version,1);
     await oldPage.locator('button[data-upgrade="engine"]').click();await waitPoints(oldPage,5);
     const migrated=await state(oldPage);
-    assert.equal(migrated.version,2);assert.deepEqual(migrated.routes,oldV1.routes);assert.deepEqual(migrated.claims,oldV1.claims);
+    assert.equal(migrated.version,3);assert.deepEqual(migrated.routes,oldV1.routes);assert.deepEqual(migrated.claims,oldV1.claims);
     assert.equal(migrated.upgrades.filter(x=>x==="engine").length,2);
     await back(oldPage);
     await start(oldPage,{when:"2026-12-29T07:00:00+09:00"});
@@ -228,6 +228,40 @@ const key="hamigaki-stellar-v1", hk="hamigaki-sessions-v1";
     await Promise.all([pa.locator('button[data-upgrade="engine"]').dispatchEvent("click"),pb.locator('button[data-upgrade="engine"]').dispatchEvent("click")]);
     await waitPoints(pa,5);assert.deepEqual((await state(pb)).upgrades,["engine"]);
     await raceCtx.close();
+    // New maps: actual course-specific menus and paid gear; common wallet and global slot.
+    const tripCtx=await context(), trip=await init(tripCtx);await trip.goto(url);
+    await cockpit(trip,false,"forest");
+    assert.equal(await trip.locator("#screen-stellar").getAttribute("data-course"),"forest");
+    assert.equal(await trip.locator("[data-star-card]").count(),9);assert.equal(await trip.locator("[data-upgrade-card]").count(),3);
+    assert.equal(await trip.locator("[data-upgrade-card=forest-compass]").count(),1);assert.equal(await trip.locator("[data-upgrade-card=engine]").count(),0);
+    await back(trip);await start(trip,{course:"forest"});
+    await waitPoints(trip,30);assert.equal((await state(trip)).routes["forest-stump"],30);
+    assert((await trip.locator("#stellar-result").textContent()).includes("切りかぶの庭"));assert((await trip.locator("#btn-result-stellar").textContent()).includes("次の行き先"));
+    await cockpit(trip,true,"forest");await trip.locator('button[data-upgrade="forest-compass"]').click();await waitPoints(trip,5);
+    await trip.locator('button[data-target="forest-bridge"]').click();
+    await trip.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).targets.forest==="forest-bridge",key,{polling:50});
+    await trip.locator('button[data-course-map="ocean"]').click();
+    assert.equal(await trip.locator("[data-upgrade-card=ocean-compass]").count(),1);
+    assert.equal(await trip.locator("[data-upgrade-card=forest-compass]").count(),0);
+    assert((await trip.locator(".stellar-range").textContent()).includes("30"));
+    await back(trip);await start(trip,{course:"ocean",when:"2026-12-27T19:00:00+09:00"});
+    await waitPoints(trip,35);assert.equal((await state(trip)).routes["ocean-tidepool"],30);
+    await cockpit(trip,true,"ocean");await trip.locator('button[data-upgrade="ocean-compass"]').click();await waitPoints(trip,10);
+    await trip.locator('button[data-target="ocean-eelgrass"]').click();await trip.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).targets.ocean==="ocean-eelgrass",key,{polling:50});
+    await trip.locator('button[data-course-map="forest"]').click();assert((await trip.locator(".stellar-range").textContent()).includes("36"));
+    await back(trip);await start(trip,{course:"forest",when:"2026-12-28T07:00:00+09:00"});
+    await waitPoints(trip,40);assert.equal((await state(trip)).routes["forest-bridge"],36);
+    await cockpit(trip,true,"forest");await trip.locator('button[data-upgrade="forest-compass"]').click();await waitPoints(trip,15);
+    assert.equal(await trip.locator('button[data-upgrade="forest-compass"]').getAttribute("data-level"),"2");
+    assert((await trip.locator(".stellar-range").textContent()).includes("42"));
+    await trip.locator('button[data-course-map="space"]').click();assert((await trip.locator(".stellar-range").textContent()).includes("30"));
+    await back(trip);await start(trip,{course:"space",when:"2026-12-28T08:00:00+09:00"});
+    await waitPoints(trip,15);assert.equal((await state(trip)).routes.proxima,undefined);
+    await toStart(trip);await cockpit(trip,false,"forest");await capture(trip,"forest-level2");
+    await trip.locator('button[data-course-map="ocean"]').click();await capture(trip,"ocean-level1");
+    await trip.reload();await cockpit(trip,false,"ocean");assert.equal(await trip.locator('button[data-upgrade="ocean-compass"]').getAttribute("data-level"),"1");
+    await tripCtx.setOffline(true);await trip.reload();await cockpit(trip,false,"forest");assert.equal(await trip.locator('button[data-upgrade="forest-compass"]').getAttribute("data-level"),"2");
+    await tripCtx.close();
     // Actual app entry + atlas layout, not a separately rendered mock.
     for(const [width,height] of [[320,568],[360,740],[390,844],[1366,650],[740,360]]){
       const lc=await context({viewport:{width,height}}), lp=await init(lc);await lp.goto(url);
@@ -236,10 +270,11 @@ const key="hamigaki-stellar-v1", hk="hamigaki-sessions-v1";
       await cockpit(lp);
       assert(await lp.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
       assert.equal(await lp.locator("[data-star-card]").count(),9);
+      for(const c of ["forest","ocean"]){await lp.locator(`button[data-course-map="${c}"]`).click();assert.equal(await lp.locator("[data-star-card]").count(),9);assert(await lp.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));}
       if(width===1366)await capture(lp,"stellar-desktop-entry");
       await lc.close();
     }
     assert.deepEqual(errors,[]);
-    console.log("PASS: 3min→30P→buy→36 flight→two stars; repeated 25P upgrade→Lv.2; duplicate slot; forest partial; reload; backup/legacy; broken state; old cache cleanup/offline.");
+    console.log("PASS: 3min→30P→buy→36 flight→two stars; repeated 25P upgrade→Lv.2; duplicate slot; forest partial; reload; backup/legacy; broken state; old cache cleanup/offline; independent forest and ocean journeys, common points.");
   }finally{await browser?.close();server.closeAllConnections();server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -1,6 +1,7 @@
 // 星間航行は表示・遊び専用。ブラッシングの判定、時間、距離、保存には一切書き戻さない。
 import { SPEED_MIN, TOTAL_SEC } from "./config.js";
 import { sanitizeSessions } from "./records.js";
+import {FOREST_DESTINATIONS,OCEAN_DESTINATIONS,FOREST_UPGRADES,OCEAN_UPGRADES} from "./exploration-data.js";
 
 export const STELLAR_KEY="hamigaki-stellar-v1";
 export const BASE_FLIGHT=30;
@@ -25,7 +26,16 @@ export const UPGRADES=[
   {id:"warp",name:"ワープコア",description:"ゲームの世界の ふしぎな装置。",cost:65,boost:60},
 ];
 export const getStar=id=>STARS.find(s=>s.id===id);
-const getUpgrade=id=>UPGRADES.find(s=>s.id===id);
+export const DESTINATIONS=Object.freeze({forest:FOREST_DESTINATIONS,ocean:OCEAN_DESTINATIONS,space:STARS});
+export const EQUIPMENT=Object.freeze({forest:FOREST_UPGRADES,ocean:OCEAN_UPGRADES,space:UPGRADES});
+export const journeyCourse=id=>Object.prototype.hasOwnProperty.call(DESTINATIONS,id)?id:null;
+export const destinations=course=>DESTINATIONS[journeyCourse(course)||"space"];
+export const equipment=course=>EQUIPMENT[journeyCourse(course)||"space"];
+export const getDestination=id=>Object.values(DESTINATIONS).flat().find(s=>s.id===id);
+export const getDestinationCourse=id=>Object.keys(DESTINATIONS).find(c=>DESTINATIONS[c].some(s=>s.id===id));
+const getUpgrade=id=>Object.values(EQUIPMENT).flat().find(s=>s.id===id);
+export const journeyTarget=(state,course="space")=>course==="space"?state.target:(state.targets?.[course]||destinations(course)[0].id);
+const defaultTargets=()=>({forest:FOREST_DESTINATIONS[0].id,ocean:OCEAN_DESTINATIONS[0].id});
 const finite=v=>typeof v==="number"&&Number.isFinite(v)&&v>=0;
 const integer=v=>Number.isSafeInteger(v)&&v>=0;
 const plain=v=>v&&typeof v==="object"&&!Array.isArray(v);
@@ -36,31 +46,40 @@ const normalTime=s=>finite(s)?Math.min(s,TOTAL_SEC):0;
 const creditToPoints=d=>Math.min(SESSION_POINTS,Math.floor(Math.max(0,d)/PER_POINT+1e-8));
 
 export function emptyStellar(){
-  return {version:2,points:0,earned:0,starterPoints:0,upgrades:[],target:STARS[0].id,routes:{},claims:{},migrated:false};
+  return {version:3,points:0,earned:0,starterPoints:0,upgrades:[],target:STARS[0].id,targets:defaultTargets(),routes:{},claims:{},migrated:false};
 }
 export const upgradeLevel=(state,id)=>state.upgrades.filter(entry=>entry===id).length;
-export function flightMultiplier(state){ return (100+state.upgrades.reduce((sum,id)=>sum+(getUpgrade(id)?.boost||0),0))/100; }
-export const fullFlight=state=>Math.floor(BASE_FLIGHT*flightMultiplier(state)+1e-8);
-export const remaining=(state,id=state.target)=>Math.max(0,(getStar(id)?.distance||0)-(state.routes[id]||0));
-export const visitedCount=state=>STARS.filter(s=>remaining(state,s.id)===0).length;
+export function flightMultiplier(state,course="space"){ const items=equipment(course);return (100+state.upgrades.reduce((sum,id)=>sum+(items.find(item=>item.id===id)?.boost||0),0))/100; }
+export const fullFlight=(state,course="space")=>Math.floor(BASE_FLIGHT*flightMultiplier(state,course)+1e-8);
+export const remaining=(state,id=state.target)=>Math.max(0,(getDestination(id)?.distance||0)-(state.routes[id]||0));
+export const visitedCount=(state,course="space")=>destinations(course).filter(s=>remaining(state,s.id)===0).length;
 export const pristine=state=>!state.points&&!state.starterPoints&&!state.earned&&!state.upgrades.length&&!Object.values(state.routes).some(Boolean)&&!Object.keys(state.claims).length;
 
 // 破損や未知形式は勝手に初期化しない。既知の数値・残高と購入履歴の整合まで検証する。
 export function validateStellar(v){
-  if(!plain(v)||![1,2].includes(v.version)||!integer(v.points)||!integer(v.earned)||!integer(v.starterPoints)||v.starterPoints>STARTER_LIMIT||
+  if(!plain(v)||![1,2,3].includes(v.version)||!integer(v.points)||!integer(v.earned)||!integer(v.starterPoints)||v.starterPoints>STARTER_LIMIT||
     typeof v.migrated!=="boolean"||!getStar(v.target)||!Array.isArray(v.upgrades)||!plain(v.routes)||!plain(v.claims))return null;
-  if(v.upgrades.some(id=>!getUpgrade(id))||(v.version===1&&new Set(v.upgrades).size!==v.upgrades.length))return null;
-  if(Object.entries(v.routes).some(([id,n])=>!getStar(id)||!integer(n)||n>getStar(id).distance))return null;
+  const legacy=v.version<3;
+  if(v.upgrades.some(id=>!(legacy?UPGRADES.find(u=>u.id===id):getUpgrade(id)))||(v.version===1&&new Set(v.upgrades).size!==v.upgrades.length))return null;
+  const lookup=legacy?getStar:getDestination;
+  if(Object.entries(v.routes).some(([id,n])=>!lookup(id)||!integer(n)||n>lookup(id).distance))return null;
+  const targets=legacy?defaultTargets():v.targets;
+  if(!plain(targets)||Object.keys(targets).length!==2||getDestinationCourse(targets.forest)!=="forest"||getDestinationCourse(targets.ocean)!=="ocean")return null;
   const claims=Object.entries(v.claims);
   if(claims.some(([k,id])=>!validKey(k)||!validId(id))||new Set(claims.map(([,id])=>id)).size!==claims.length)return null;
   const spent=v.upgrades.reduce((n,id)=>n+getUpgrade(id).cost,0);
   // v1 は旧来の検証条件のまま読み込み、取得済み装備を Lv.1 として v2 に移行。
   // v2 では購入のたびに ID を追加。旧版で合法だった航路も失わないよう下限は旧最大倍率。
-  const routeLimit=v.version===1?2.2:Math.max(2.2,flightMultiplier(v));
+  const routeLimit=v.version===1?2.2:Math.max(2.2,flightMultiplier(v,"space"));
+  // 旧版の正当な到達記録を保持。新コースはそのコースの現在倍率以下でのみ距離を換算。
+  const routeCredits=["space","forest","ocean"].reduce((sum,c)=>{
+    const distance=destinations(c).reduce((n,d)=>n+(v.routes[d.id]||0),0);
+    return sum+distance/(c==="space"?routeLimit:flightMultiplier(v,c));
+  },0);
   if(!integer(spent)||!integer(v.points+spent)||!integer(v.earned+v.starterPoints)||v.points+spent!==v.earned+v.starterPoints||v.earned>claims.length*SESSION_POINTS||v.starterPoints>claims.length*SESSION_POINTS||
-    Object.values(v.routes).reduce((a,n)=>a+n,0)>Math.floor(v.earned*routeLimit+1e-8)||
+    routeCredits>v.earned+1e-8||
     (!v.migrated&&!pristine(v)))return null;
-  return {version:2,points:v.points,earned:v.earned,starterPoints:v.starterPoints,target:v.target,
+  return {version:3,points:v.points,earned:v.earned,starterPoints:v.starterPoints,target:v.target,targets:{forest:targets.forest,ocean:targets.ocean},
     upgrades:[...v.upgrades],routes:{...v.routes},claims:{...v.claims},migrated:v.migrated};
 }
 
@@ -91,8 +110,10 @@ export function migrateHistory(state,history){
   return {...state,migrated:true,starterPoints,points:starterPoints,claims};
 }
 export function chooseStar(state,id){
-  if(!getStar(id))return {state,message:"その星は えらべないよ"};
-  return {state:state.target===id?state:{...state,target:id},message:getStar(id).name+"へ むかおう"};
+  const course=getDestinationCourse(id), destination=getDestination(id);
+  if(!course)return {state,message:"その行き先は えらべないよ"};
+  const next=journeyTarget(state,course)===id?state:course==="space"?{...state,target:id}:{...state,targets:{...state.targets,[course]:id}};
+  return {state:next,message:destination.name+"へ むかおう"};
 }
 export function buyUpgrade(state,id,expectedLevel=upgradeLevel(state,id)){
   const item=getUpgrade(id);
@@ -104,10 +125,13 @@ export function buyUpgrade(state,id,expectedLevel=upgradeLevel(state,id)){
   return {state:{...state,points:state.points-item.cost,upgrades:[...state.upgrades,id]},message:item.name+"が Lv."+String(level+1)+" に なったよ！"};
 }
 export function flightPlan(state,course){
-  return {course,target:state.target,multiplier:flightMultiplier(state)};
+  const valid=journeyCourse(course);
+  return {course:valid,target:valid?journeyTarget(state,valid):null,multiplier:valid?flightMultiplier(state,valid):1};
 }
 export function creditSession(state,record,plan){
-  const outcome={points:0,flight:0,applied:0,arrived:false,target:plan?.course==="space"?(getStar(plan.target)?.id||state.target):null,duplicate:false,blocked:false};
+  const course=journeyCourse(plan?.course);
+  const target=course?(getDestinationCourse(plan?.target)===course?plan.target:journeyTarget(state,course)):null;
+  const outcome={points:0,flight:0,applied:0,arrived:false,course,target,duplicate:false,blocked:false};
   const key=keyFor(record);
   if(!key||!validId(record?.id))return {state,outcome};
   if(Object.prototype.hasOwnProperty.call(state.claims,key)||Object.values(state.claims).includes(record.id))
@@ -119,7 +143,7 @@ export function creditSession(state,record,plan){
   if(outcome.target){
     // 発射時点の装備（合法な倍率で、現在の恒久装備以下）だけを適用。
     const boost=plan?.multiplier;
-    const current=flightMultiplier(state);
+    const current=flightMultiplier(state,course);
     const units=typeof boost==="number"?Math.round((boost-1)*5):NaN;
     const legal=Number.isFinite(boost)&&integer(units)&&Math.abs(boost-(1+units/5))<1e-8&&boost<=current+1e-8;
     const mult=legal?boost:current;

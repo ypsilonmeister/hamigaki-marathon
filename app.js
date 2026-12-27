@@ -10,7 +10,7 @@ import { requestWakeLock } from "./js/wakelock.js";
 import { show } from "./js/ui/screens.js";
 import { initAdventureChoices, setFlightDestination } from "./js/ui/adventure-view.js";
 import { courseId } from "./js/ui/adventure.js";
-import { flightPlan, getStar, STELLAR_KEY } from "./js/stellar.js";
+import { flightPlan, getDestination, STELLAR_KEY, journeyCourse } from "./js/stellar.js";
 import { stellarStore } from "./js/stellar-store.js";
 import { renderStellar, renderStellarStart, renderStellarResult } from "./js/ui/stellar-view.js";
 import { brushView } from "./js/ui/brush-view.js";
@@ -21,35 +21,43 @@ import { createCalibController } from "./js/calib-controller.js";
 
 const $ = s=>document.querySelector(s);
 const loadSessions = ()=>sanitizeSessions(storage.loadJSON(LS_SESSIONS, []));
-const refreshStellarStart=()=>{ const view=stellarStore.read(); renderStellarStart(view.state,{blocked:view.blocked}); };
+const selectedCourse=()=>courseId($('input[name="adventure-course"]:checked')?.value);
+const refreshStellarStart=()=>{ const view=stellarStore.read(); renderStellarStart(view.state,{blocked:view.blocked,course:selectedCourse()}); };
 const refreshStartTotal = ()=>{renderStartTotal(loadSessions()); refreshStellarStart();};
 const refreshHistory = ()=>renderHistory(loadSessions());
 
 // ---------- 星のぼうけん（計測中には操作しない） ----------
-let flight=null, resultSerial=0;
-function openStellar(){
+let flight=null, resultSerial=0, mapCourse="forest", lastResultCourse="forest";
+function openStellar(e){
+  mapCourse=e?.currentTarget?.id==="btn-result-stellar"?lastResultCourse:selectedCourse();
   const view=stellarStore.read();
-  renderStellar(view.state,{blocked:view.blocked});
+  renderStellar(view.state,{blocked:view.blocked,course:mapCourse});
   show("screen-stellar");
   $("#screen-stellar").scrollIntoView?.({block:"start"});
 }
 $("#btn-stellar").addEventListener("click",openStellar);
 $("#btn-result-stellar").addEventListener("click",openStellar);
 $("#btn-stellar-back").addEventListener("click",()=>{
-  const input=$('input[name="adventure-course"][value="space"]');
+  const input=$('input[name="adventure-course"][value="'+mapCourse+'"]');
   if(input)input.checked=true;
   show("screen-start"); refreshStartTotal();
   $("#screen-start").scrollIntoView?.({block:"start"});
 });
 $("#stellar-content").addEventListener("click",async e=>{
+  const tab=e.target.closest?.("button[data-course-map]");
+  if(tab&&journeyCourse(tab.dataset.courseMap)){
+    mapCourse=tab.dataset.courseMap;
+    const v=stellarStore.read();renderStellar(v.state,{blocked:v.blocked,course:mapCourse});
+    $('button[data-course-map="'+mapCourse+'"]')?.focus?.({preventScroll:true});return;
+  }
   const button=e.target.closest?.("button[data-target],button[data-upgrade]");
   if(!button||button.disabled)return;
   const target=button.dataset.target, upgrade=button.dataset.upgrade;
   button.disabled=true;
   let result;
   try{result=target?await stellarStore.choose(target):await stellarStore.buy(upgrade,Number(button.dataset.level));}
-  catch{result={...stellarStore.read(),blocked:true,message:"宇宙の記録を確認できませんでした。"};}
-  renderStellar(result.state,{message:result.message,blocked:result.blocked});
+  catch{result={...stellarStore.read(),blocked:true,message:"ぼうけんの記録を確認できませんでした。"};}
+  renderStellar(result.state,{message:result.message,blocked:result.blocked,course:mapCourse});
   refreshStellarStart();
   const focus=target?document.querySelector('button[data-target="'+target+'"]'):document.querySelector('button[data-upgrade="'+upgrade+'"]');
   (focus?.disabled?focus.closest?.("article"):focus)?.focus?.({preventScroll:true});
@@ -57,7 +65,7 @@ $("#stellar-content").addEventListener("click",async e=>{
 if(typeof window!=="undefined")window.addEventListener("storage",e=>{
   if(e.key!==STELLAR_KEY)return;
   refreshStellarStart();
-  if($("#screen-stellar").classList.contains("active")){const v=stellarStore.read();renderStellar(v.state,{blocked:v.blocked});}
+  if($("#screen-stellar").classList.contains("active")){const v=stellarStore.read();renderStellar(v.state,{blocked:v.blocked,course:mapCourse});}
 });
 
 // ---------- calibration ----------
@@ -95,15 +103,17 @@ const brushCtl = createBrushingController({
   onResult:(record)=>{
     const totalAfter=marathonTotal(loadSessions());
     const totalBefore=totalAfter-(record.effectiveDistance??record.totalDistance);
-    const mission=flight; flight=null; const serial=++resultSerial;
+    const mission=flight; flight=null; lastResultCourse=journeyCourse(mission?.course)||selectedCourse();const serial=++resultSerial;
     renderResult(record, {crossed:crossedMilestones(totalBefore, totalAfter)});
     $("#stellar-result").innerHTML="";
+    $("#btn-result-stellar").textContent="✦ ぼうけんマップ・道具";
     show("screen-result");
     $("#screen-result").scrollIntoView?.({block:"start"});
     stellarStore.award(record,mission).then(result=>{
-      if(serial===resultSerial)$("#stellar-result").innerHTML=renderStellarResult(result.state,result.outcome,record);
+      if(serial===resultSerial){$("#stellar-result").innerHTML=renderStellarResult(result.state,result.outcome,record);
+        if(result.outcome?.target&&result.state?.routes[result.outcome.target]===getDestination(result.outcome.target)?.distance)$("#btn-result-stellar").textContent="✦ 次の行き先をえらぶ";}
       refreshStellarStart();
-      if($("#screen-stellar").classList.contains("active"))renderStellar(result.state,{blocked:result.blocked});
+      if($("#screen-stellar").classList.contains("active"))renderStellar(result.state,{blocked:result.blocked,course:mapCourse});
     }).catch(()=>{
       const view=stellarStore.read();
       if(serial===resultSerial)$("#stellar-result").innerHTML=renderStellarResult(view.state,{blocked:true},record);
@@ -113,9 +123,9 @@ const brushCtl = createBrushingController({
 $("#btn-finish-early").addEventListener("click", ()=>brushCtl.finish());
 function beginBrush(timerOnly){
   if(brushCtl.state!=="idle")return;
-  const course=courseId($('input[name="adventure-course"]:checked')?.value);
+  const course=selectedCourse();
   flight=flightPlan(stellarStore.read().state,course);
-  setFlightDestination(getStar(flight.target)?.name||"");
+  setFlightDestination(getDestination(flight.target)?.name||"");
   return brushCtl.start(timerOnly);
 }
 $("#btn-start").addEventListener("click", ()=>beginBrush(false));
@@ -136,7 +146,7 @@ $("#import-file").addEventListener("change", e=>{
       let stellarMsg="";
       if(ok){
         try{ const restored=await stellarStore.restore(parsed.stellar,merged); stellarMsg=restored.message||""; }
-        catch{stellarMsg="宇宙の記録は復元できませんでした。";}
+        catch{stellarMsg="ぼうけんの記録は復元できませんでした。";}
         refreshStellarStart();
         alert(`${added}件の記録を取り込みました${skipped?`（形式が違う${skipped}件は除きました）`:""}。${calibMsg}${stellarMsg}`);
       } else { alert("保存できませんでした"); }
@@ -155,8 +165,8 @@ $("#btn-export").addEventListener("click", ()=>{
 });
 $("#btn-result-history").addEventListener("click", ()=>{ refreshHistory(); show("screen-history"); });
 
-initAdventureChoices(); updateCalibStatus(); refreshStartTotal();
+initAdventureChoices();$("#adventure-choices").addEventListener("change",refreshStellarStart); updateCalibStatus(); refreshStartTotal();
 stellarStore.initialize(loadSessions()).then(view=>{
-  renderStellarStart(view.state,{blocked:view.blocked});
-  if($("#screen-stellar").classList.contains("active"))renderStellar(view.state,{blocked:view.blocked});
+  renderStellarStart(view.state,{blocked:view.blocked,course:selectedCourse()});
+  if($("#screen-stellar").classList.contains("active"))renderStellar(view.state,{blocked:view.blocked,course:mapCourse});
 }).catch(refreshStellarStart);

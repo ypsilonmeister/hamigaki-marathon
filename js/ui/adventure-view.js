@@ -25,7 +25,8 @@ export function showAdventureStep(index){
   current=adventureFor(current.id,index);
   if(current.chapter!==lastChapter){
     lastChapter=current.chapter;
-    $("#adventure-chapter").textContent=current.id==="space"&&destination?destination+"へ ひこう中":current.course.name+"｜"+current.scene;
+    $("#adventure-chapter").textContent="きょうの15か所｜"+current.scene;
+    $("#adventure-chapter").title=destination?destination+"（長い旅の行き先）":"";
     $("#adventure-scene").innerHTML=sceneSVG(current.id,current.chapter,{wide:true});
     $("#adventure-panel").dataset.chapter=String(current.chapter);
   }
@@ -38,9 +39,9 @@ export function renderAdventureResult(completed){
   const root=$("#result-adventure");
   root.dataset.course=result.id; root.dataset.chapter=String(result.chapter);
   root.dataset.completed=String(result.completed);
-  // 宇宙の1回の飛行と、恒星航路の到着は別。星到着は宇宙記録の結果だけで伝える。
-  const space=result.id==="space", title=result.completed?(space?"きょうの ひこう おしまい":result.scene):"きょうは ここまで";
-  root.innerHTML=`<div class="result-landscape">${sceneSVG(result.id,space&&result.chapter===4?3:result.chapter,{showTraveler:true})}</div>
+  // 1回の15ゾーン完走と長い旅の到着は別。到着絵・到着の宣言は旅の結果だけで表示。
+  const space=result.id==="space", title=result.completed?(space?"きょうの ひこう おしまい":"きょうの ぼうけん おしまい"):"きょうは ここまで";
+  root.innerHTML=`<div class="result-landscape">${sceneSVG(result.id,result.chapter===4?3:result.chapter,{showTraveler:true})}</div>
     <div class="adventure-ending"><span>${result.course.name}の ぼうけん</span>
     <h3>${title}</h3>
     <p>${result.completed?"いっしょに いけたね。おつかれさま！":result.scene+"。いっしょに いけたね。"}</p></div>`;
