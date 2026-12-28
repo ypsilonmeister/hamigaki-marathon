@@ -1,4 +1,4 @@
-// 宇宙の記録は1キーの原子的な書込み。古い読み取り結果を使わず操作時に読み直す。
+// ぼうけんの記録は1キーの原子的な書込み。古い読み取り結果を使わず操作時に読み直す。
 // 対応ブラウザは Web Locks でタブ間も直列化する。画面内では同期処理で二重付与を防ぐ。
 import { STELLAR_KEY, emptyStellar, validateStellar, migrateHistory, chooseStar, buyUpgrade, creditSession, pristine } from "./stellar.js";
 const noLock=fn=>Promise.resolve().then(fn);
@@ -20,7 +20,7 @@ export function createStellarStore(backend,runLocked=noLock){
       return backend.getItem(STELLAR_KEY)===raw;
     }catch{return false;}
   }
-  const errorMessage="宇宙の記録を 保存・確認できませんでした。はみがきは いつもどおり 使えます。";
+  const errorMessage="ぼうけんの記録を 保存・確認できませんでした。はみがきは いつもどおり 使えます。";
   function transact(fn){
     return runLocked(()=>{
       const prev=read();
@@ -43,9 +43,9 @@ export function createStellarStore(backend,runLocked=noLock){
         return {state:next,message:next!==state?"過去の距離を初回分として交換しました。":"宇宙の記録はそのままです。"};
       }
       const incoming=validateStellar(raw);
-      if(!incoming)return {state,message:"宇宙のバックアップ形式が不正なので、今の記録はそのままです。"};
-      if(!pristine(state)||state.migrated)return {state,message:"この端末の宇宙の記録はそのままです（合算・上書きしません）。"};
-      return {state:incoming,message:"宇宙の記録を復元しました。"};
+      if(!incoming)return {state,message:"ぼうけんのバックアップ形式が不正なので、今の記録はそのままです。"};
+      if(!pristine(state)||state.migrated)return {state,message:"この端末のぼうけんの記録はそのままです（合算・上書きしません）。"};
+      return {state:incoming,message:"ぼうけんの記録を復元しました。"};
     })
   };
 }
