@@ -1,6 +1,6 @@
 // ぼうけんの記録は1キーの原子的な書込み。古い読み取り結果を使わず操作時に読み直す。
 // 対応ブラウザは Web Locks でタブ間も直列化する。画面内では同期処理で二重付与を防ぐ。
-import { STELLAR_KEY, emptyStellar, validateStellar, migrateHistory, chooseStar, buyUpgrade, creditSession, pristine } from "./stellar.js";
+import { STELLAR_KEY, emptyStellar, validateStellar, migrateHistory, chooseStar, buyUpgrade, creditSession, pristine, reconcileClaims } from "./stellar.js";
 const noLock=fn=>Promise.resolve().then(fn);
 export function createStellarStore(backend,runLocked=noLock){
   function read(){
@@ -33,7 +33,10 @@ export function createStellarStore(backend,runLocked=noLock){
   }
   return {
     read,
-    initialize:history=>transact(state=>({state:migrateHistory(state,history)})),
+    initialize:history=>transact(state=>{
+      const migrated=migrateHistory(state,history), next=state.migrated?reconcileClaims(migrated,history):migrated;
+      return {state:next,recovered:next.points-migrated.points};
+    }),
     choose:id=>transact(state=>chooseStar(state,id)),
     buy:(id,expectedLevel)=>transact(state=>Number.isSafeInteger(expectedLevel)?buyUpgrade(state,id,expectedLevel):({state,message:"装備のレベルを確認してね。"})),
     award:(record,plan)=>transact(state=>creditSession(state,record,plan)),

@@ -81,10 +81,15 @@ export function createBrushingController(deps){
     const ev=rollZones(s);
     if(ev.completed){ finish(); return; }
     if(ev.zoneChanged){
-      audio.beep(880,0.1); deps.setTimeout(()=>audio.beep(1174,0.12),130);
+      audio.beep(880,0.1); const my=token; deps.setTimeout(()=>{if(token===my)audio.beep(1174,0.12);},130);
       if(ev.nextZone.firstOfSurface) audio.speak(ev.nextZone.speech);
     }
     rafId=raf(tick);
+  }
+
+  function cancel(){
+    if(state==="idle"||state==="ended")return;
+    state="ended";token++;teardown();audio.cancelVoice?.();state="idle";deps.onCancelled();
   }
 
   function finish(){
@@ -113,5 +118,5 @@ export function createBrushingController(deps){
     if(!session || (state!=="tracking" && state!=="timerOnly" && state!=="starting")) return null;
     return {status:motion.status, appropriate: session.timerOnly ? true : (motion.lastAppropriate ?? false)};
   }
-  return {start, finish, observe, get state(){ return state; }};
+  return {start, finish, cancel, observe, get state(){ return state; }};
 }

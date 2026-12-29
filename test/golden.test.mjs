@@ -21,7 +21,14 @@ for (const sc of scenarios()) {
   const ctl = createBrushingController({
     now: () => performance.now(), raf: (cb) => requestAnimationFrame(cb), caf: (id) => cancelAnimationFrame(id),
     setTimeout: (fn, ms) => setTimeout(fn, ms), nowDate: () => new Date(), alert() {},
-    camera, audio, requestWakeLock: () => ({ release() {} }), storage, view: brushView,
+    camera, audio, requestWakeLock: () => ({ release() {} }), storage, view: {
+      prepare(options){brushView.prepare(options);const dot=document.querySelector("#blob-dot");if(dot.style.left)dot.hidden=true;},
+      render(vm){brushView.render(vm);const dot=document.querySelector("#blob-dot");
+        if(vm.dot.op==="hide")dot.hidden=true;
+        else if(vm.dot.op==="show"){dot.hidden=false;dot.style.left=`${vm.dot.leftPct}%`;dot.style.top=`${vm.dot.topPct}%`;}
+      },
+    }, // 非表示になったポインタも内部追跡の互換性は維持する。
+
     getVideo: () => document.querySelector("#brush-video"), getTrackCanvas: () => document.querySelector("#track-canvas"),
     getCalib: () => storage.loadJSON("hamigaki-calibration-v1", null) || defaultCalib(),
     onCancelled() {}, onResult() {}, onBeforeTeardown: (snap) => { env.rec.snap = snap; },

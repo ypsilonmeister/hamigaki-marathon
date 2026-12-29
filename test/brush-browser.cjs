@@ -67,12 +67,13 @@ const captures = process.env.SCREENSHOT_DIR;
       await page.waitForFunction(()=>document.querySelector("#brush-video").srcObject?.active && !document.querySelector(".camera-starting"));
       await page.waitForFunction(()=>{const v=document.querySelector("#brush-video");return v.videoWidth>0 && v.currentTime>0 && v.readyState>=2});
       assert.equal(await page.locator("#adventure-panel").getAttribute("data-course"),"ocean");
+      assert(await page.locator("#blob-dot").isHidden());
       const m=await layout(page,true);console.log("layout",width,height,JSON.stringify(m));
       if(width===390)await capture(page,"phone-camera");
       if(width===320)await capture(page,"small-phone-camera");
       if(width===1366)await capture(page,"desktop-camera");
       const track=await page.evaluateHandle(()=>document.querySelector("#brush-video").srcObject.getTracks()[0]);
-      await page.click("#btn-finish-early");await page.waitForSelector("#screen-result.active");assert.equal(await track.evaluate(t=>t.readyState),"ended");
+      await page.click("#btn-cancel-brush");await page.waitForSelector("#screen-start.active");assert.equal(await track.evaluate(t=>t.readyState),"ended");
       await ctx.close();
     }
     const ctx=await browser.newContext({viewport:{width:390,height:844},reducedMotion:"reduce"});

@@ -119,7 +119,7 @@ await check("一回の冒険: 3コース共通の15歩と4章、完走だけゴ�
   }
   assert.equal(TOTAL_SEC,180);
 });
-const { STARS, UPGRADES, STELLAR_KEY, emptyStellar, validateStellar, livePoints, historyPoints, migrateHistory, flightPlan, creditSession, chooseStar, buyUpgrade, upgradeLevel, fullFlight, remaining, visitedCount, destinations, equipment, journeyTarget }=await import("../js/stellar.js");
+const { STARS, UPGRADES, STELLAR_KEY, emptyStellar, validateStellar, livePoints, historyPoints, migrateHistory, flightPlan, creditSession, chooseStar, buyUpgrade, upgradeLevel, fullFlight, remaining, visitedCount, destinations, equipment, journeyTarget, reconcileClaims }=await import("../js/stellar.js");
 const { createStellarStore }=await import("../js/stellar-store.js");
 const starRecord=(opts={})=>({id:"2026-12-21T00:00:00Z",date:"2026-12-21",slot:"asa",realSec:180,effectiveSec:180,effectiveDistance:27,completed:true,timerOnly:false,...opts});
 await check("宇宙: 新規の距離換算は実時間180秒までで速度・計測モードに依存せず、朝夜1件だけ",()=>{
@@ -138,6 +138,40 @@ await check("宇宙: 新規の距離換算は実時間180秒までで速度・�
   assert.equal(creditSession(forest.state,{...r,slot:"yoru"},flightPlan(forest.state,"space")).outcome.duplicate,true);
   const partial=creditSession(forest.state,starRecord({id:"new",slot:"yoru",realSec:90}),flightPlan(forest.state,"ocean"));
   assert.equal(partial.state.points,45);assert.equal(partial.outcome.flight,15);assert.equal(partial.state.routes['ocean-tidepool'],15);
+});
+await check("朝夜: 18秒3Pの後、180秒で差額27P。同じ枠で最大30P、再発行なし",()=>{
+  const short=starRecord({id:"2026-12-29T10:00:00Z",date:"2026-12-29",slot:"yoru",realSec:18,effectiveSec:1,completed:false,effectiveDistance:.2});
+  const full=starRecord({...short,id:"2026-12-29T10:03:10Z",realSec:180,effectiveSec:18,completed:false});
+  const first=creditSession(emptyStellar(),short,flightPlan(emptyStellar(),"forest"));
+  assert.equal(first.outcome.points,3);
+  const second=creditSession(first.state,full,flightPlan(first.state,"forest"));
+  assert.equal(second.outcome.points,27);assert.equal(second.state.points,30);
+  assert.equal(second.state.routes["forest-stump"],30);
+  assert.equal(creditSession(second.state,{...full,id:"later"},flightPlan(second.state,"space")).outcome.points,0);
+  assert.equal(creditSession(second.state,{...short,id:"late-short"},null).outcome.points,0);
+  assert.deepEqual(validateStellar(second.state),second.state);
+  assert.equal(livePoints(starRecord({realSec:179.9})),30);
+});
+await check("旧版の3P/+0Pを保存記録から救済: 再起動・再計算で二重補填なし、道具や到着を維持",async()=>{
+  const low=starRecord({id:"2026-12-29T10:00:00Z",date:"2026-12-29",slot:"yoru",realSec:18,effectiveSec:18,effectiveDistance:2.7,completed:false});
+  const full=starRecord({...low,id:"2026-12-29T10:03:10Z",realSec:180,effectiveSec:20,completed:false});
+  for (const legacy of [
+    {...creditSession(emptyStellar(),low,flightPlan(emptyStellar(),"forest")).state,version:3},
+    {...migrateHistory(emptyStellar(),[low]),version:3}
+  ]){
+    const m=new Map([[STELLAR_KEY,JSON.stringify(legacy)]]);
+    const store=createStellarStore({getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)});
+    const result=await store.initialize([low,full]);assert.equal(result.recovered,27);assert.equal(result.state.points,30);
+    assert.deepEqual(result.state.routes,legacy.routes);assert.deepEqual(result.state.upgrades,legacy.upgrades);
+    assert.equal((await store.initialize([low,full])).recovered,0);
+    assert.equal((await store.award(full,flightPlan(result.state,"forest"))).outcome.points,0);
+  }
+  const partial=creditSession(emptyStellar(),low,null).state;
+  const another=starRecord({id:"2026-12-28T10:00:00Z",date:"2026-12-28",slot:"yoru",realSec:180});
+  const legacy={...creditSession(partial,another,null).state,version:3};
+  const normalized=validateStellar(legacy);
+  assert.equal(reconcileClaims(normalized,[low,full,another]).points,60);
+  assert.equal(reconcileClaims(normalized,[full]).points,33,"過去の発行額が不明な場合は補填しない");
 });
 await check("宇宙: 旧距離のみ初回換算、日・朝夜ごと上限、同じ記録の再取り込みなし",()=>{
   assert.equal(historyPoints(starRecord({effectiveDistance:2.7})),3);
@@ -192,7 +226,7 @@ await check("宇宙: 3装備を同じ価格で繰り返し強化、加算効果�
   assert.equal(validateStellar({...s,version:1}),null);
   assert.equal(validateStellar({...s,points:s.points+1}),null);
   const old={...s,version:1,upgrades:["engine","sail","warp"],points:225};
-  assert.deepEqual(validateStellar(old),{...old,version:3});
+  assert.deepEqual(validateStellar(old),{...old,version:4,claimCredits:{}});
   assert.equal(fullFlight(validateStellar(old)),66);
   const plan=flightPlan(chooseStar(s,"rigel").state,"space");
   s=buyUpgrade(s,"engine",2).state;
@@ -228,12 +262,12 @@ await check("宇宙: v1の装備をLv.1で復元し、資金が足りても同�
   const m=new Map([[STELLAR_KEY,JSON.stringify(old)]]);
   const backend={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)};
   const store=createStellarStore(backend);
-  assert.deepEqual(store.read().state,s);
+  assert.deepEqual(store.read().state,{...s,claimCredits:{}});
   assert.equal(JSON.parse(m.get(STELLAR_KEY)).version,1);
   await Promise.all([store.buy("engine",1),store.buy("engine",1)]);
   assert.equal(store.read().state.points,70);
   assert.equal(upgradeLevel(store.read().state,"engine"),2);
-  assert.equal(JSON.parse(m.get(STELLAR_KEY)).version,3);
+  assert.equal(JSON.parse(m.get(STELLAR_KEY)).version,4);
   assert.equal((await store.buy("engine",2)).state.points,45);
   const saved=store.read().state;
   const freshMap=new Map(),fresh=createStellarStore({getItem:k=>freshMap.get(k)??null,setItem:(k,v)=>freshMap.set(k,v)});
@@ -295,7 +329,7 @@ await check("3コース: v2の宇宙のLv.2・残高・到着・claimをその�
   s=buyUpgrade(s,"engine",0).state;s=buyUpgrade(s,"engine",1).state;
   const {targets,...legacy}=s;legacy.version=2;
   assert.equal(legacy.points,40);assert.equal(legacy.routes.proxima,30);assert.equal(fullFlight(legacy),42);
-  const next=validateStellar(legacy);assert.deepEqual(next,s);
+  const next=validateStellar(legacy);assert.deepEqual(next,{...s,claimCredits:{}});
   assert.equal(visitedCount(next,"forest"),0);assert.equal(visitedCount(next,"ocean"),0);
   assert.equal(fullFlight(next,"forest"),30);assert.equal(fullFlight(next,"ocean"),30);
 });
@@ -681,6 +715,22 @@ await check("brushing: starting 中に finish → 記録なし・後から届い
   b.cam.pending[0].resolve(stream("A")); await p;
   assert.deepEqual(b.cam.log.stopped, ["A"]); assert.equal(b.cam.log.attach.length, 0);
   assert.equal(b.mem.get("hamigaki-sessions-v1"), undefined);
+});
+await check("brushing: キャンセルはカメラ準備中・計測中・タイマー中すべて記録なし", async()=>{
+  const a=makeBrushing(); const pending=a.ctl.start(false);a.ctl.cancel();
+  a.cam.pending[0].resolve(stream("late"));await pending;
+  assert.deepEqual(a.cam.log.stopped,["late"]);assert.equal(a.cam.log.attach.length,0);
+  for(const timerOnly of [false,true]){
+    const b=makeBrushing();const start=b.ctl.start(timerOnly);
+    if(!timerOnly)b.cam.pending[0].resolve(stream("active"));await start;
+    for(let i=0;i<400;i++)b.frame(50);b.ctl.cancel();b.ctl.cancel();
+    assert.equal(b.ctl.state,"idle");assert.equal(b.log.cancelled,1);
+    assert.equal(b.log.results.length,0);assert.equal(b.log.released,1);
+    assert.equal(b.mem.get("hamigaki-sessions-v1"),undefined);assert.equal(b.rafs.size,0);
+    if(!timerOnly)assert.deepEqual(b.cam.log.stopped,["active"]);
+    await b.ctl.start(true);for(let i=0;i<4000&&b.ctl.state!=="idle";i++)b.frame(50);
+    assert.equal(b.log.results.length,1);assert.equal(livePoints(b.log.results[0]),30);
+  }
 });
 await check("brushing: カメラ失敗 → timerOnly へ遷移して計測が進む", async () => {
   const b = makeBrushing();

@@ -120,6 +120,7 @@ const brushCtl = createBrushingController({
     });
   },
 });
+$("#btn-cancel-brush")?.addEventListener("click", ()=>brushCtl.cancel());
 $("#btn-finish-early").addEventListener("click", ()=>brushCtl.finish());
 function beginBrush(timerOnly){
   if(brushCtl.state!=="idle")return;
@@ -168,5 +169,6 @@ $("#btn-result-history").addEventListener("click", ()=>{ refreshHistory(); show(
 initAdventureChoices();$("#adventure-choices").addEventListener("change",refreshStellarStart); updateCalibStatus(); refreshStartTotal();
 stellarStore.initialize(loadSessions()).then(view=>{
   renderStellarStart(view.state,{blocked:view.blocked,course:selectedCourse()});
+  if(view.recovered>0)$("#stellar-start-status").textContent+=` ・ 以前のはみがき分 +${view.recovered}P を もどしたよ！`;
   if($("#screen-stellar").classList.contains("active"))renderStellar(view.state,{blocked:view.blocked,course:mapCourse});
 }).catch(refreshStellarStart);

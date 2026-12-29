@@ -46,7 +46,7 @@ const normalTime=s=>finite(s)?Math.min(s,TOTAL_SEC):0;
 const creditToPoints=d=>Math.min(SESSION_POINTS,Math.floor(Math.max(0,d)/PER_POINT+1e-8));
 
 export function emptyStellar(){
-  return {version:3,points:0,earned:0,starterPoints:0,upgrades:[],target:STARS[0].id,targets:defaultTargets(),routes:{},claims:{},migrated:false};
+  return {version:4,claimCredits:{},points:0,earned:0,starterPoints:0,upgrades:[],target:STARS[0].id,targets:defaultTargets(),routes:{},claims:{},migrated:false};
 }
 export const upgradeLevel=(state,id)=>state.upgrades.filter(entry=>entry===id).length;
 export function flightMultiplier(state,course="space"){ const items=equipment(course);return (100+state.upgrades.reduce((sum,id)=>sum+(items.find(item=>item.id===id)?.boost||0),0))/100; }
@@ -57,7 +57,7 @@ export const pristine=state=>!state.points&&!state.starterPoints&&!state.earned&
 
 // 破損や未知形式は勝手に初期化しない。既知の数値・残高と購入履歴の整合まで検証する。
 export function validateStellar(v){
-  if(!plain(v)||![1,2,3].includes(v.version)||!integer(v.points)||!integer(v.earned)||!integer(v.starterPoints)||v.starterPoints>STARTER_LIMIT||
+  if(!plain(v)||![1,2,3,4].includes(v.version)||!integer(v.points)||!integer(v.earned)||!integer(v.starterPoints)||v.starterPoints>STARTER_LIMIT||
     typeof v.migrated!=="boolean"||!getStar(v.target)||!Array.isArray(v.upgrades)||!plain(v.routes)||!plain(v.claims))return null;
   const legacy=v.version<3;
   if(v.upgrades.some(id=>!(legacy?UPGRADES.find(u=>u.id===id):getUpgrade(id)))||(v.version===1&&new Set(v.upgrades).size!==v.upgrades.length))return null;
@@ -67,6 +67,10 @@ export function validateStellar(v){
   if(!plain(targets)||Object.keys(targets).length!==2||getDestinationCourse(targets.forest)!=="forest"||getDestinationCourse(targets.ocean)!=="ocean")return null;
   const claims=Object.entries(v.claims);
   if(claims.some(([k,id])=>!validKey(k)||!validId(id))||new Set(claims.map(([,id])=>id)).size!==claims.length)return null;
+  const claimCredits=v.version===4?v.claimCredits:{};
+  if(!plain(claimCredits)||Object.entries(claimCredits).some(([key,n])=>!Object.prototype.hasOwnProperty.call(v.claims,key)||!integer(n)||n>SESSION_POINTS)||
+    Object.values(claimCredits).reduce((sum,n)=>sum+n,0)>v.earned+v.starterPoints)return null;
+  if(Object.values(claimCredits).reduce((sum,n)=>sum+n,0)+(claims.length-Object.keys(claimCredits).length)*SESSION_POINTS<v.earned+v.starterPoints)return null;
   const spent=v.upgrades.reduce((n,id)=>n+getUpgrade(id).cost,0);
   // v1 は旧来の検証条件のまま読み込み、取得済み装備を Lv.1 として v2 に移行。
   // v2 では購入のたびに ID を追加。旧版で合法だった航路も失わないよう下限は旧最大倍率。
@@ -79,14 +83,19 @@ export function validateStellar(v){
   if(!integer(spent)||!integer(v.points+spent)||!integer(v.earned+v.starterPoints)||v.points+spent!==v.earned+v.starterPoints||v.earned>claims.length*SESSION_POINTS||v.starterPoints>claims.length*SESSION_POINTS||
     routeCredits>v.earned+1e-8||
     (!v.migrated&&!pristine(v)))return null;
-  return {version:3,points:v.points,earned:v.earned,starterPoints:v.starterPoints,target:v.target,targets:{forest:targets.forest,ocean:targets.ocean},
+  return {version:4,claimCredits:{...claimCredits},points:v.points,earned:v.earned,starterPoints:v.starterPoints,target:v.target,targets:{forest:targets.forest,ocean:targets.ocean},
     upgrades:[...v.upgrades],routes:{...v.routes},claims:{...v.claims},migrated:v.migrated};
 }
 
 // 新規の換算距離は通常の3分を上限とする「顔幅相当」。実測速度や
 // カメラの見失い・計測時間の延長では増えない。3分=0.15*180=27相当=30P。
 // 過去の実測値だけ初回の交換に利用し、各朝夜につき同じ上限を適用。
-export function livePoints(record){return creditToPoints(SPEED_MIN*normalTime(record?.realSec));}
+export function livePoints(record){
+  const seconds=normalTime(record?.realSec);
+  // 完走フラグと実測180秒が揃う場合の浮動小数点境界も30Pにする。
+  return record?.completed===true&&normalTime(record.effectiveSec)===TOTAL_SEC&&seconds>=TOTAL_SEC-.1
+    ?SESSION_POINTS:creditToPoints(SPEED_MIN*seconds);
+}
 export function historyPoints(record){
   const cap=SPEED_MIN*normalTime(record.effectiveSec);
   if(record.timerOnly===true)return creditToPoints(cap);
@@ -107,8 +116,56 @@ export function migrateHistory(state,history){
   let total=0; const claims={};
   for(const [key,entry] of candidates){claims[key]=entry.id;total+=entry.points;}
   const starterPoints=Math.min(STARTER_LIMIT,total);
-  return {...state,migrated:true,starterPoints,points:starterPoints,claims};
+  // 上限で丸めた初回分は、個別の発行額を断定できないため未確定にする。
+  const claimCredits=total<=STARTER_LIMIT?Object.fromEntries([...candidates].map(([key,entry])=>[key,entry.points])):{};
+  return {...state,migrated:true,starterPoints,points:starterPoints,claims,claimCredits};
 }
+// v1〜v3では個別の発行額が保存されていなかった。帳簿の合計と
+// 一致する場合だけ復元し、不明な発行枠を勝手に補填しない。
+function recoverClaimCredits(state,history){
+  const entries=Object.entries(state.claims);
+  if(!entries.length||entries.every(([key])=>Object.hasOwn(state.claimCredits,key)))return state;
+  const total=state.earned+state.starterPoints;
+  if(entries.length===1&&total<=SESSION_POINTS){
+    return {...state,claimCredits:{[entries[0][0]]:total}};
+  }
+  const records=new Map(sanitizeSessions(history).map(r=>[r.id,r]));
+  const sorted=entries.map(([key,id])=>({key,id,r:records.get(id)})).sort((a,b)=>a.id.localeCompare(b.id));
+  if(sorted.some(x=>!x.r||keyFor(x.r)!==x.key))return state;
+  const possible=[];
+  // 初回移行は時系列の先頭、その後が通常の発行。各境界を両合計で照合。
+  for(let split=0;split<=sorted.length;split++){
+    const starter=sorted.slice(0,split).map(x=>historyPoints(x.r));
+    const live=sorted.slice(split).map(x=>livePoints(x.r));
+    const starterSum=starter.reduce((a,b)=>a+b,0);
+    if(Math.min(STARTER_LIMIT,starterSum)!==state.starterPoints||live.reduce((a,b)=>a+b,0)!==state.earned)continue;
+    const amounts=[...starter.map(n=>starterSum<=STARTER_LIMIT?n:null),...live];
+    if(sorted.some((x,i)=>Object.hasOwn(state.claimCredits,x.key)&&amounts[i]!==state.claimCredits[x.key]))continue;
+    possible.push(amounts);
+  }
+  if(!possible.length)return state;
+  const claimCredits={...state.claimCredits};
+  sorted.forEach((x,i)=>{const n=possible[0][i];if(n!==null&&possible.every(a=>a[i]===n))claimCredits[x.key]=n;});
+  return Object.keys(claimCredits).length===Object.keys(state.claimCredits).length?state:{...state,claimCredits};
+}
+
+// 旧版で短い記録が先に枠を使い、その後の3分の記録が発行されなかった場合。
+// 保存済みの完走/180秒記録で差額のみ補填。過去のルート・装備は変えない。
+export function reconcileClaims(state,history){
+  let next=recoverClaimCredits(state,history);
+  const records=sanitizeSessions(history).sort((a,b)=>a.id.localeCompare(b.id));
+  for(const r of records){
+    const key=keyFor(r), previous=next.claims[key], credited=next.claimCredits[key];
+    if(!previous||!Number.isInteger(credited)||credited>=SESSION_POINTS||
+      r.id<=previous||!validId(r.id)||livePoints(r)!==SESSION_POINTS||
+      Object.values(next.claims).includes(r.id))continue;
+    const delta=SESSION_POINTS-credited;
+    next={...next,points:next.points+delta,earned:next.earned+delta,
+      claims:{...next.claims,[key]:r.id},claimCredits:{...next.claimCredits,[key]:SESSION_POINTS}};
+  }
+  return next;
+}
+
 export function chooseStar(state,id){
   const course=getDestinationCourse(id), destination=getDestination(id);
   if(!course)return {state,message:"その行き先は えらべないよ"};
@@ -134,11 +191,15 @@ export function creditSession(state,record,plan){
   const outcome={points:0,flight:0,applied:0,arrived:false,course,target,duplicate:false,blocked:false};
   const key=keyFor(record);
   if(!key||!validId(record?.id))return {state,outcome};
-  if(Object.prototype.hasOwnProperty.call(state.claims,key)||Object.values(state.claims).includes(record.id))
-    return {state,outcome:{...outcome,duplicate:true}};
-  const points=livePoints(record);
+  const hasClaim=Object.hasOwn(state.claims,key), previous=hasClaim?(state.claimCredits[key]??SESSION_POINTS):0;
+  // 同じ枠では、一番長い記録との差額だけ。再挑戦の合算はしない。
+  const best=livePoints(record), points=Math.max(0,best-previous);
+  if(Object.values(state.claims).includes(record.id)||hasClaim&&!points)
+    return {state,outcome:{...outcome,duplicate:true,...(Object.hasOwn(state.claimCredits,key)?{slotPoints:previous}:{})}};
   if(!points)return {state,outcome};
-  const next={...state,migrated:true,points:state.points+points,earned:state.earned+points,claims:{...state.claims,[key]:record.id}};
+  const next={...state,migrated:true,points:state.points+points,earned:state.earned+points,claims:{...state.claims,[key]:record.id},
+    claimCredits:{...state.claimCredits,[key]:best}};
+  outcome.slotPoints=best;
   outcome.points=points;
   if(outcome.target){
     // 発射時点の装備（合法な倍率で、現在の恒久装備以下）だけを適用。
