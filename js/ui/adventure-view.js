@@ -1,5 +1,6 @@
 // 選択したコースは今回の画面だけで保持。保存データとブラッシング処理には渡さない。
 import { COURSES, adventureFor, courseId, sceneSVG, travelerSVG } from "./adventure.js";
+import { difficulty } from "../stellar.js";
 const $=s=>document.querySelector(s);
 let current=adventureFor("forest");
 let lastChapter=-1;
@@ -11,7 +12,7 @@ export function initAdventureChoices(){
     <label class="course-option">
       <input type="radio" class="sr-only" name="adventure-course" value="${id}" ${id==="forest"?"checked":""}>
       <span class="course-tile"><span class="course-art">${sceneSVG(id,0,{showTraveler:true,thumbnail:true})}</span>
-      <span class="course-name">${course.name}</span><span class="course-mission">${course.mission}</span></span>
+      <span class="course-name">${course.name}</span><span class="course-difficulty" aria-label="難易度 ${difficulty(id).label}">${"★".repeat(difficulty(id).stars)}${"☆".repeat(3-difficulty(id).stars)}<br>${difficulty(id).label}</span><span class="course-mission">${course.mission}</span></span>
     </label>`).join("");
 }
 export function prepareAdventure(){

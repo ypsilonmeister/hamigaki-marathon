@@ -10,7 +10,7 @@ import { requestWakeLock } from "./js/wakelock.js";
 import { show } from "./js/ui/screens.js";
 import { initAdventureChoices, setFlightDestination } from "./js/ui/adventure-view.js";
 import { courseId } from "./js/ui/adventure.js";
-import { flightPlan, getDestination, STELLAR_KEY, journeyCourse } from "./js/stellar.js";
+import { flightPlan, getDestination, STELLAR_KEY, journeyCourse, remaining } from "./js/stellar.js";
 import { stellarStore } from "./js/stellar-store.js";
 import { renderStellar, renderStellarStart, renderStellarResult } from "./js/ui/stellar-view.js";
 import { brushView } from "./js/ui/brush-view.js";
@@ -111,7 +111,7 @@ const brushCtl = createBrushingController({
     $("#screen-result").scrollIntoView?.({block:"start"});
     stellarStore.award(record,mission).then(result=>{
       if(serial===resultSerial){$("#stellar-result").innerHTML=renderStellarResult(result.state,result.outcome,record);
-        if(result.outcome?.target&&result.state?.routes[result.outcome.target]===getDestination(result.outcome.target)?.distance)$("#btn-result-stellar").textContent="✦ 次の行き先をえらぶ";}
+        if(result.outcome?.target&&result.state&&remaining(result.state,result.outcome.target)===0)$("#btn-result-stellar").textContent="✦ 次の行き先をえらぶ";}
       refreshStellarStart();
       if($("#screen-stellar").classList.contains("active"))renderStellar(result.state,{blocked:result.blocked,course:mapCourse});
     }).catch(()=>{
