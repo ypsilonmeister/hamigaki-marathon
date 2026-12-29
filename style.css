@@ -357,3 +357,5 @@ body:has(#screen-stellar.active[data-course="ocean"]){background:#103849}
 
 .brush-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}.brush-actions button{margin:0;min-height:44px;font-size:.85rem;padding:6px 10px} .camera-settings{margin-top:10px;color:#666;font-size:.85rem}.camera-settings summary{cursor:pointer}
 @media(max-width:480px){.brush-actions{flex-wrap:nowrap;gap:4px}.brush-actions button,#btn-finish-early{font-size:.75rem;padding:4px 6px;white-space:nowrap;min-height:44px} .session-time{gap:3px}.session-time strong{font-size:1.45rem}.timer-ring{width:26px;height:26px}}
+
+.course-difficulty{color:#315957;font-weight:800;font-size:.7rem;line-height:1.25;padding:2px 2px 0}.difficulty-badge{display:inline-block;color:#fff1ad;background:#244b5a;border:1px solid #94bbcc;border-radius:99px;padding:3px 7px;font-size:.72rem;letter-spacing:0;margin-left:4px}.stellar-range strong,.stellar-metrics strong{overflow-wrap:anywhere}.upgrade-effect strong{color:#a7f1d4}

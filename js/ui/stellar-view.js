@@ -1,5 +1,5 @@
 // 星の旅の表示層。ゲーム内「ひこう」と地球からの実距離（光年）は区別する。
-import { destinations, equipment, getDestination, getDestinationCourse, journeyTarget, journeyCourse, flightMultiplier, fullFlight, remaining, visitedCount, BASE_FLIGHT } from "../stellar.js";
+import { destinations, equipment, getDestination, getDestinationCourse, journeyTarget, journeyCourse, flightMultiplier, fullFlight, remaining, visitedCount, BASE_FLIGHT, difficulty, targetDistance, nextFlight } from "../stellar.js";
 import { EXPLORE_LABELS } from "../exploration-data.js";
 import { travelerSVG } from "./adventure.js";
 
@@ -10,8 +10,8 @@ const tone=v=>/^#[0-9a-f]{6}$/i.test(v)?v:"#fdd17d";
 const sourceURL=v=>typeof v==="string"&&/^https:\/\/(?:[a-z0-9-]+\.)*(?:nasa\.gov|esa\.int)(?:\/|$)/i.test(v)?text(v):"";
 const starFor=(id,course="space")=>getDestination(id)||destinations(course)[0];
 const labels=course=>EXPLORE_LABELS[journeyCourse(course)||"space"];
-const progress=(state,star)=>Math.max(0,Math.min(star.distance,num(state.routes?.[star.id])));
-const percent=(state,star)=>Math.round(100*progress(state,star)/Math.max(1,star.distance));
+const progress=(state,star)=>Math.max(0,Math.min(targetDistance(state,star.id),num(state.routes?.[star.id])));
+const percent=(state,star)=>Math.round(100*progress(state,star)/Math.max(1,targetDistance(state,star.id)));
 function starArt(star){
   const color=tone(star.color);
   return `<svg class="stellar-star-art" viewBox="0 0 96 96" aria-hidden="true" focusable="false">
@@ -87,8 +87,8 @@ function progressBar(state,star){
 export function renderStellarStart(state,{blocked=false,course="space"}={}){
   const el=$("#stellar-start-status");
   if(!el)return;
-  const meta=labels(course), title=$("#stellar-start-title"), icon=$("#stellar-entry-art"), entry=$("#btn-stellar");
-  if(title)title.textContent=meta.atlas+"・"+(course==="space"?"宇宙船":"道具");
+  const meta=labels(course), diff=difficulty(course), title=$("#stellar-start-title"), icon=$("#stellar-entry-art"), entry=$("#btn-stellar");
+  if(title)title.textContent=meta.atlas+"・"+(course==="space"?"宇宙船":"道具")+" ｜ "+diff.label;
   if(icon)icon.innerHTML=travelerFor(course);
   if(entry)entry.dataset.course=course;
   if(blocked||!state){el.textContent="ぼうけんの記録を確認する";return;}
@@ -106,7 +106,7 @@ function renderStarCard(state,star,blocked,course){
     </div>
     <p class="star-description">${text(star.description)}</p>
     ${progressBar(state,star)}
-    <div class="stellar-card-distance"><small>ゲーム内距離 ${num(star.distance)} ${labels(course).unit}</small><strong>${reached?"到着！":`あと ${num(rem)} ${labels(course).unit}`}</strong></div>
+    <div class="stellar-card-distance"><small>ゲーム内距離 ${num(targetDistance(state,star.id))} ${labels(course).unit}</small><strong>${reached?"到着！":`あと ${num(rem)} ${labels(course).unit}`}</strong></div>
     <div class="star-card-actions"><button type="button" data-target="${text(star.id)}" aria-pressed="${selected}" ${blocked||reached||selected?"disabled":""}>${label}</button>
     ${href?`<a href="${href}" target="_blank" rel="noopener noreferrer" aria-label="${text(star.name)}の出典（新しいタブ）">出典 ↗</a>`:""}</div>
   </article>`;
@@ -121,16 +121,16 @@ function moduleIcon(index){
 }
 function renderUpgradeCard(state,up,index,blocked,course){
   const level=state.upgrades.filter(id=>id===up.id).length, bought=level>0, affordable=state.points>=up.cost;
-  const next=Math.floor(BASE_FLIGHT*(flightMultiplier(state,course)+up.boost/100)+1e-8);
+  const current=fullFlight(state,course), next=nextFlight(state,up.id);
   return `<article class="stellar-upgrade-card${bought?" owned":""}" data-upgrade-card="${text(up.id)}" tabindex="-1">
     <span class="upgrade-icon">${course==="space"?moduleIcon(index):`<svg viewBox="-32 -32 64 64" aria-hidden="true" focusable="false">${journeyIcon(up.id)}</svg>`}</span><div class="upgrade-main"><h4>${text(up.name)} ${bought?'<span class="stellar-badge done">Lv.'+level+'</span>':'<span class="stellar-badge">未そうび</span>'}</h4>
-    <p>${text(up.description)}</p><p class="upgrade-effect"><strong>${fullFlight(state,course)} → ${next}</strong> ${labels(course).unit} <small>（基本距離 +${num(up.boost*level)}% → +${num(up.boost*(level+1))}%）</small></p></div>
+    <p>${text(up.description)}</p><p class="upgrade-effect"><strong>${fullFlight(state,course)} → ${next}</strong> ${labels(course).unit} <small>（+ ${next-current}！）</small></p></div>
     <button type="button" data-upgrade="${text(up.id)}" data-level="${level}" ${blocked||!affordable?"disabled":""}>${affordable?`${num(up.cost)} P で Lv.${level+1} に強化`:`Lv.${level+1} には ${num(up.cost)} P 必要`}</button>
   </article>`;
 }
 
 export function renderStellar(state,{message="",blocked=false,course="space"}={}){
-  course=journeyCourse(course)||"space";const meta=labels(course),items=equipment(course),places=destinations(course);
+  course=journeyCourse(course)||"space";const meta=labels(course),items=equipment(course),places=destinations(course),diff=difficulty(course);
   const screen=$("#screen-stellar"),title=$("#stellar-title");if(screen)screen.dataset.course=course;if(title)title.textContent=meta.icon+" "+meta.title;
   // A failed write/read must not show working purchase or target buttons.
   const root=$("#stellar-content"), notice=$("#stellar-notice");
@@ -141,14 +141,14 @@ export function renderStellar(state,{message="",blocked=false,course="space"}={}
   if(!state){root.innerHTML='<p class="stellar-empty">ぼうけんの記録を確認できませんでした。</p>';return;}
   const star=starFor(journeyTarget(state,course),course), rem=remaining(state,star.id), flight=fullFlight(state,course), multi=flightMultiplier(state,course);
   root.innerHTML=`<div class="explore-tabs" role="group" aria-label="ぼうけんのコース">${Object.entries(EXPLORE_LABELS).map(([id,m])=>`<button type="button" data-course-map="${id}" aria-pressed="${id===course}"><span class="explore-tab-icon" aria-hidden="true">${travelerFor(id)}</span>${m.name}</button>`).join("")}</div><section class="stellar-hero" aria-label="いまのぼうけん">
-    <div class="stellar-hero-main"><div class="stellar-eyebrow">${meta.traveler}の じゅんび</div>
+    <div class="stellar-hero-main"><div class="stellar-eyebrow">${meta.traveler}の じゅんび <span class="difficulty-badge" aria-label="難易度 ${diff.label}">${"★".repeat(diff.stars)}${"☆".repeat(3-diff.stars)} ${diff.label}</span></div>
     <div class="stellar-metrics"><div><span>たまったポイント</span><strong><span class="point-symbol" aria-hidden="true">✦</span> ${num(state.points)} <small>P</small></strong></div><div><span>とうちゃくした${course==="space"?"星":"場所"}</span><strong>${num(visitedCount(state,course))} <small>/ ${places.length}</small></strong></div><div><span>道具のつよさ</span><strong>×${multi.toFixed(2).replace(/0+$/,"").replace(/\.$/,"")}</strong></div></div>
     <div class="stellar-target-label">${rem===0?"とうちゃくした場所":"いまの 行き先"}</div><h3 class="stellar-target-name">${text(star.name)}</h3>
     ${routeIllustration(state,star,course)}
     ${progressBar(state,star)}
-    <div class="stellar-target-rem"><span>ゲーム内ルート ${progress(state,star)} / ${star.distance} ${meta.unit}</span><strong>${rem===0?"✓ とうちゃく！":`あと ${num(rem)} ${meta.unit}`}</strong></div>
+    <div class="stellar-target-rem"><span>ゲーム内ルート ${progress(state,star)} / ${targetDistance(state,star.id)} ${meta.unit}</span><strong>${rem===0?"✓ とうちゃく！":`あと ${num(rem)} ${meta.unit}`}</strong></div>
     </div><div class="stellar-hero-side"><div class="stellar-range"><div><span>基本の道のり</span><strong>${BASE_FLIGHT} <small>${meta.unit}</small></strong></div><span aria-hidden="true" class="range-arrow">→</span><div><span>強化した道のり</span><strong>${flight} <small>${meta.unit}</small></strong></div></div>
-    <p class="stellar-safety">ふだんの歯みがき3分で 30 P と基本30のゲーム内の道のり。朝・夜それぞれ1回、どのコースでも同じ P がたまるよ。カメラなしでも同じだよ。道具の効果はこのコースだけ。</p>
+    <p class="stellar-safety">ふだんの歯みがき3分で 30 P と基本30のゲーム内の道のり。朝・夜それぞれ1回、どのコースでも同じ P がたまるよ。カメラなしでも同じだよ。道具の効果はこのコースだけ。<br><strong>${diff.curve}</strong></p>
     ${state.starterPoints?`<p class="stellar-starter">これまでの距離からの初回交換：+${num(state.starterPoints)} P</p>`:""}
     <nav class="stellar-jump" aria-label="ぼうけんメニュー"><a href="#stellar-atlas">${meta.icon} 行き先をえらぶ</a><a href="#stellar-shop">⚙ 道具を強化</a></nav></div>
   </section>
@@ -156,7 +156,7 @@ export function renderStellar(state,{message="",blocked=false,course="space"}={}
   <section id="stellar-atlas" class="stellar-atlas"><div class="stellar-section-head"><span>ADVENTURE MAP</span><h3>${meta.atlas}</h3><p>好きな行き先をえらべるよ。<br>${course==="space"?"ゲームの距離（ひこう）と、本当の距離（光年）は別だよ。":"ゲームだけの架空の目印と道のりだよ。"}</p></div>
     <div class="stellar-star-grid">${places.map(s=>renderStarCard(state,s,blocked,course)).join("")}</div>
   </section>
-  <section id="stellar-shop" class="stellar-shop"><div class="stellar-section-head"><span>WORKSHOP</span><h3>${meta.shop}</h3><p>3コース共通の P を使うよ。同じ P で何度でもレベルアップ！ 道具ごとにこのコースの道のりがのびるよ。</p></div>
+  <section id="stellar-shop" class="stellar-shop"><div class="stellar-section-head"><span>WORKSHOP</span><h3>${meta.shop}</h3><p>3コース共通の P を使うよ。同じ P で何度でもレベルアップ！ ${diff.curve}。</p></div>
     <div class="stellar-shop-balance"><span>✦ つかえる P</span><strong>${num(state.points)} P</strong></div>
     <div class="stellar-upgrade-list">${items.map((u,i)=>renderUpgradeCard(state,u,i,blocked,course)).join("")}</div>
     <p class="stellar-safety">歯みがきの回数や速さを増やす必要はないよ。ポイントはいつでも使えるよ。</p>
