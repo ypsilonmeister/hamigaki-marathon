@@ -7,7 +7,6 @@ button.primary{background:#ff7eb6;color:#fff;font-weight:700}button.huge{font-si
 .video-wrap{position:relative;width:min(640px,92vw);margin:0 auto;background:#000;border-radius:16px;overflow:hidden;aspect-ratio:4/3}
 video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
 .calib-frame{position:absolute;left:50%;top:50%;width:90px;height:90px;transform:translate(-50%,-50%);border:4px dashed #ffeb3b;border-radius:12px;pointer-events:none}
-.blob-dot{position:absolute;width:22px;height:22px;border-radius:50%;background:rgba(255,235,59,.85);border:3px solid #f06292;transform:translate(-50%,-50%);pointer-events:none}
 .chart{display:flex;align-items:flex-end;gap:8px;height:120px;justify-content:center}
 .bar-col{display:flex;flex-direction:column;align-items:center;gap:4px}.bar{width:34px;background:#ff7eb6;border-radius:6px 6px 0 0;min-height:2px}
 table{width:100%;border-collapse:collapse;font-size:.9rem}td,th{border-bottom:1px solid #eee;padding:6px;text-align:left}
@@ -355,3 +354,6 @@ body:has(#screen-stellar.active[data-course="ocean"]){background:#103849}
 #screen-result .stellar-next-destination{font-size:.85rem;color:#eaf7d7;font-weight:700;margin:8px 0 0}
 
 #screen-stellar .explore-tabs button{display:flex;align-items:center;justify-content:center;gap:5px}.explore-tab-icon{display:inline-block;width:25px;flex:0 0 25px}.explore-tab-icon svg{display:block;width:100%;height:auto}.explore-entry-icon svg{width:100%;height:auto}
+
+.brush-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}.brush-actions button{margin:0;min-height:44px;font-size:.85rem;padding:6px 10px} .camera-settings{margin-top:10px;color:#666;font-size:.85rem}.camera-settings summary{cursor:pointer}
+@media(max-width:480px){.brush-actions{flex-wrap:nowrap;gap:4px}.brush-actions button,#btn-finish-early{font-size:.75rem;padding:4px 6px;white-space:nowrap;min-height:44px} .session-time{gap:3px}.session-time strong{font-size:1.45rem}.timer-ring{width:26px;height:26px}}

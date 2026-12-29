@@ -25,7 +25,12 @@ const VOICE_CLIPS = {
   "つぎは上の前歯の裏だよ": "audio/front-ura-ue.mp3", "つぎは下の前歯の裏だよ": "audio/front-ura-shita.mp3",
   "おつかれさま！よくみがけたね": "audio/finish.mp3",
 };
-let voiceEl=null;
+let voiceEl=null, voiceGeneration=0;
+export function cancelVoice(){
+  voiceGeneration++;
+  try{voiceEl?.pause();}catch{}
+  try{speechSynthesis.cancel();}catch{}
+}
 function speakTTS(text){
   try{
     const u=new SpeechSynthesisUtterance(text); u.lang="ja-JP"; u.rate=1.05;
@@ -33,13 +38,14 @@ function speakTTS(text){
   }catch(e){}
 }
 export function speak(text){
+  const generation=++voiceGeneration;
   const src=VOICE_CLIPS[text];
   if(src){
     try{
       if(!voiceEl) voiceEl=new Audio();
       voiceEl.src=src; voiceEl.currentTime=0;
       const pr=voiceEl.play();
-      if(pr && pr.catch) pr.catch(()=>speakTTS(text));
+      if(pr && pr.catch) pr.catch(()=>{if(generation===voiceGeneration)speakTTS(text);});
       return;
     }catch(e){}
   }

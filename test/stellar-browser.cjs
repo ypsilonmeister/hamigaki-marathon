@@ -75,7 +75,7 @@ const key="hamigaki-stellar-v1", hk="hamigaki-sessions-v1";
     await page.evaluate(async()=>{await caches.open("hamigaki-v15");await caches.open("unrelated-check");});
     await page.goto(url);
     await page.evaluate(async()=>{await navigator.serviceWorker.ready;});
-    await page.waitForFunction(async()=>{const k=await caches.keys();return k.includes("hamigaki-v16")&&!k.includes("hamigaki-v15")&&k.includes("unrelated-check");},undefined,{polling:50});
+    await page.waitForFunction(async()=>{const k=await caches.keys();return k.includes("hamigaki-v17")&&!k.includes("hamigaki-v15")&&k.includes("unrelated-check");},undefined,{polling:50});
     assert(await page.evaluate(async()=>Boolean(await caches.match("./js/stellar.js"))&&Boolean(await caches.match("./js/ui/stellar-view.js"))));
     await cockpit(page);
     assert.equal(await page.locator("[data-star-card]").count(),9);
@@ -191,7 +191,7 @@ const key="hamigaki-stellar-v1", hk="hamigaki-sessions-v1";
     assert.equal((await state(oldPage)).version,1);
     await oldPage.locator('button[data-upgrade="engine"]').click();await waitPoints(oldPage,5);
     const migrated=await state(oldPage);
-    assert.equal(migrated.version,3);assert.deepEqual(migrated.routes,oldV1.routes);assert.deepEqual(migrated.claims,oldV1.claims);
+    assert.equal(migrated.version,4);assert.deepEqual(migrated.routes,oldV1.routes);assert.deepEqual(migrated.claims,oldV1.claims);
     assert.equal(migrated.upgrades.filter(x=>x==="engine").length,2);
     await back(oldPage);
     await start(oldPage,{when:"2026-12-29T07:00:00+09:00"});
@@ -214,6 +214,34 @@ const key="hamigaki-stellar-v1", hk="hamigaki-sessions-v1";
     assert.equal(await legacy.evaluate(k=>localStorage.getItem(k),key),"{broken");
     assert(await legacy.locator("#stellar-result").textContent().then(t=>t.includes("保存できなかった")));
     await legacyCtx.close();
+    // Reproduce the reported 3P balance / +0P with the original v3 stored claim,
+    // and verify the saved 180-second record repairs it on reload, no brushing required.
+    const recoveryCtx=await context(), recovery=await init(recoveryCtx);await recovery.goto(url);
+    const low={id:"2026-12-29T10:00:00.000Z",date:"2026-12-29",slot:"yoru",realSec:18,effectiveSec:10,totalDistance:2.7,completed:false};
+    const full={...low,id:"2026-12-29T10:03:10.000Z",realSec:180,effectiveSec:28};
+    const old3={version:3,points:3,earned:3,starterPoints:0,migrated:true,
+      upgrades:[],routes:{"forest-stump":3},target:"proxima",targets:{forest:"forest-stump",ocean:"ocean-tidepool"},claims:{"2026-12-29/yoru":low.id}};
+    await recovery.evaluate(({k,hk,old3,low,full})=>{localStorage.setItem(k,JSON.stringify(old3));localStorage.setItem(hk,JSON.stringify([low,full]));},{k:key,hk,old3,low,full});
+    await recovery.reload();await waitPoints(recovery,30);
+    const recovered=await state(recovery);assert.equal(recovered.claimCredits["2026-12-29/yoru"],30);
+    assert.deepEqual(recovered.routes,old3.routes);
+    await recovery.reload();assert.deepEqual(await state(recovery),recovered);
+    await recoveryCtx.close();
+    // An accidental 18-second start can be cancelled without a record or points.
+    const cancelCtx=await context(), cancelled=await init(cancelCtx);await cancelled.goto(url);
+    await cancelled.locator("#btn-timer-mode").click();await cancelled.waitForSelector("#screen-brush.active");
+    await cancelled.evaluate(()=>window.advanceBrush(18));
+    await cancelled.locator("#btn-cancel-brush").click();await cancelled.waitForSelector("#screen-start.active");
+    assert.equal(await cancelled.evaluate(k=>localStorage.getItem(k),hk),null);
+    assert.equal((await state(cancelled))?.points??0,0);
+    // A genuinely saved partial attempt earns 3; the longer one receives 27.
+    await start(cancelled,{seconds:18});await waitPoints(cancelled,3);await toStart(cancelled);
+    await start(cancelled);await waitPoints(cancelled,30);
+    assert((await cancelled.locator("#stellar-result").textContent()).includes("+27 P"));
+    await toStart(cancelled);await start(cancelled);await waitPoints(cancelled,30);
+    assert((await cancelled.locator("#stellar-result").textContent()).includes("+0 P"));
+    await cancelCtx.close();
+
     // Two live tabs on the same origin share the Web Lock and claim. Finishing
     // simultaneously must mint just one normal slot and one arrival.
     const raceCtx=await context(), pa=await init(raceCtx), pb=await init(raceCtx);

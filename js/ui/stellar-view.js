@@ -177,13 +177,13 @@ export function renderStellarResult(state,outcome,record){
   if(!state)return "";
   const course=journeyCourse(outcome.course)||getDestinationCourse(outcome.target)||"space", meta=labels(course);
   const points=num(outcome.points), target=outcome.target?starFor(outcome.target,course):null;
-  const copy=outcome.duplicate?"きょうの この時間のポイントは もう記録してあるよ。おつかれさま。":points?"ふだんの歯みがきで、どのコースにも使えるポイントをためたよ。":"きょうは ここまで。おつかれさま。";
+  const copy=outcome.duplicate?"きょうの この時間のポイントは もう記録してあるよ。もう磨き直さなくて大丈夫。":points?"ふだんの歯みがきで、どのコースにも使えるポイントをためたよ。":"きょうは ここまで。おつかれさま。";
   return `<div class="stellar-result-panel${outcome.arrived?" stellar-arrived":""}" data-course="${course}">
-    <div class="stellar-result-head"><span>${meta.icon} ${meta.title}</span><strong>${num(state.points)} P</strong></div>
+    <div class="stellar-result-head"><span>${meta.icon} ${meta.title}</span><strong>のこり ${num(state.points)} P</strong></div>
     <div class="stellar-result-metrics"><div><small>今回のポイント</small><strong>+${points} P</strong></div>${target?`<div><small>${course==="space"?"今回の飛距離":"今回の道のり"}</small><strong>+${num(outcome.applied)} <span>${meta.unit}</span></strong></div>`:""}</div>
     ${target?(outcome.arrived?`<div class="stellar-arrival">${destinationArt(target,course)}<div><h3>${text(target.name)}に とうちゃく！</h3><p>${course==="space"?"地球から "+text(target.ly)+"。星のずかんに記録したよ。":text(target.description)+" "+meta.atlas+"に記録したよ。"}</p></div></div>`:`<p class="stellar-result-route">${text(target.name)}${remaining(state,target.id)?" へ":" 到着済み"}<strong>${remaining(state,target.id)?"あと "+remaining(state,target.id)+" "+meta.unit:"✓ とうちゃく"}</strong></p>${progressBar(state,target)}`):""}
     ${target&&num(outcome.flight)>num(outcome.applied)?`<p class="stellar-result-note">今回の道具で進める距離は ${num(outcome.flight)} ${meta.unit}。この行き先までの距離だけを記録したよ。</p>`:""}
     ${target&&remaining(state,target.id)===0?'<p class="stellar-next-destination">次の行き先は、ぼうけんマップで えらべるよ。</p>':""}
-    <p class="stellar-result-note">${copy}</p>
+    <p class="stellar-result-note">${copy}${Number.isInteger(outcome.slotPoints)?` この時間は合計 ${outcome.slotPoints}/30P。`:""}</p>
   </div>`;
 }

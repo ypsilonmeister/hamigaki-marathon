@@ -42,16 +42,12 @@ export function prepareBrush({cal,timerOnly}){
   $("#ring-fg").style.strokeDashoffset=326.7;
   $("#live-stats").textContent="";
   $("#paused-banner").hidden=timerOnly;
-  if($("#blob-dot").style.left) $("#blob-dot").hidden=true;
   setMode(timerOnly);
   show("screen-brush");
   $("#screen-brush").scrollIntoView?.({block:"start"});
 }
 export function renderBrush(vm){
   $("#screen-brush").classList.remove("camera-starting");
-  const dot=$("#blob-dot");
-  if(vm.dot.op==="hide") dot.hidden=true;
-  else if(vm.dot.op==="show"){ dot.hidden=false; dot.style.left=`${vm.dot.leftPct}%`; dot.style.top=`${vm.dot.topPct}%`; }
   const ban=$("#paused-banner");
   if(vm.banner.op==="hide") ban.hidden=true;
   else if(vm.banner.op==="show"){ ban.textContent=vm.banner.text; ban.hidden=false; }
