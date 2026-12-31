@@ -1,11 +1,11 @@
 // セッション（ゾーン進行・有効時間・繰り越し・完走）と統計の集約、保存用レコードの生成（純粋）
 import { ZONES, TOTAL_SEC } from "./config.js";
-import { localDateStr } from "./util.js";
+import { localDateStr, brushingSlot } from "./util.js";
 
 export function newZoneStats(){ return {effective:0, stopped:0, distance:0, effDistance:0, angleCos:0, angleSin:0, angleN:0, strokes:0, speeds:[], dir:{yoko:0,tate:0,naname:0,en:0}, track:[]}; }
 
-export function createSession({timerOnly, cal, now}){
-  return {timerOnly, cal, zoneIdx:0, zoneStats: ZONES.map(newZoneStats), totalEffective:0, realStart:now, completedAll:false};
+export function createSession({timerOnly, cal, now, startDate}){
+  return {timerOnly, cal, startDate, zoneIdx:0, zoneStats: ZONES.map(newZoneStats), totalEffective:0, realStart:now, completedAll:false};
 }
 
 // 有効時間・止まった時間・有効距離の加算（ゾーン繰り越しの前）
@@ -83,10 +83,10 @@ export function buildSessionRecord(s, {realSec, nowDate}){
   const allCos=s.zoneStats.reduce((a,z)=>a+z.angleCos,0), allSin=s.zoneStats.reduce((a,z)=>a+z.angleSin,0), allAngleN=s.zoneStats.reduce((a,z)=>a+z.angleN,0);
   const allSpeeds=s.zoneStats.flatMap(z=>z.speeds);
   const totalStrokes=zones.reduce((a,z)=>a+z.strokes,0);
-  const nowD=nowDate;
+  const nowD=nowDate, startD=s.startDate??nowD;
   return {
-    id: nowD.toISOString(), date: localDateStr(nowD),
-    slot: nowD.getHours()<15 ? "asa":"yoru",
+    id: nowD.toISOString(), date: localDateStr(startD),
+    slot: brushingSlot(startD),
     effectiveSec:+s.totalEffective.toFixed(1), realSec:+realSec.toFixed(1),
     totalDistance:+totalDistance.toFixed(3), effectiveDistance:+effectiveDistance.toFixed(3),
     completed: !!s.completedAll,

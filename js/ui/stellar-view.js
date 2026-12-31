@@ -1,4 +1,5 @@
 // 星の旅の表示層。ゲーム内「ひこう」と地球からの実距離（光年）は区別する。
+import { slotLabel } from "../util.js";
 import { destinations, equipment, getDestination, getDestinationCourse, journeyTarget, journeyCourse, flightMultiplier, fullFlight, remaining, visitedCount, BASE_FLIGHT, difficulty, targetDistance, nextFlight } from "../stellar.js";
 import { EXPLORE_LABELS } from "../exploration-data.js";
 import { travelerSVG } from "./adventure.js";
@@ -148,7 +149,7 @@ export function renderStellar(state,{message="",blocked=false,course="space"}={}
     ${progressBar(state,star)}
     <div class="stellar-target-rem"><span>ゲーム内ルート ${progress(state,star)} / ${targetDistance(state,star.id)} ${meta.unit}</span><strong>${rem===0?"✓ とうちゃく！":`あと ${num(rem)} ${meta.unit}`}</strong></div>
     </div><div class="stellar-hero-side"><div class="stellar-range"><div><span>基本の道のり</span><strong>${BASE_FLIGHT} <small>${meta.unit}</small></strong></div><span aria-hidden="true" class="range-arrow">→</span><div><span>強化した道のり</span><strong>${flight} <small>${meta.unit}</small></strong></div></div>
-    <p class="stellar-safety">ふだんの歯みがき3分で 30 P と基本30のゲーム内の道のり。朝・夜それぞれ1回、どのコースでも同じ P がたまるよ。カメラなしでも同じだよ。道具の効果はこのコースだけ。<br><strong>${diff.curve}</strong></p>
+    <p class="stellar-safety">ふだんの歯みがき3分で 30 P と基本30のゲーム内の道のり。朝・昼・夜それぞれ最大30P、どのコースでも同じ P がたまるよ。昼は11〜15時前だよ。カメラなしでも同じだよ。道具の効果はこのコースだけ。<br><strong>${diff.curve}</strong></p>
     ${state.starterPoints?`<p class="stellar-starter">これまでの距離からの初回交換：+${num(state.starterPoints)} P</p>`:""}
     <nav class="stellar-jump" aria-label="ぼうけんメニュー"><a href="#stellar-atlas">${meta.icon} 行き先をえらぶ</a><a href="#stellar-shop">⚙ 道具を強化</a></nav></div>
   </section>
@@ -184,6 +185,6 @@ export function renderStellarResult(state,outcome,record){
     ${target?(outcome.arrived?`<div class="stellar-arrival">${destinationArt(target,course)}<div><h3>${text(target.name)}に とうちゃく！</h3><p>${course==="space"?"地球から "+text(target.ly)+"。星のずかんに記録したよ。":text(target.description)+" "+meta.atlas+"に記録したよ。"}</p></div></div>`:`<p class="stellar-result-route">${text(target.name)}${remaining(state,target.id)?" へ":" 到着済み"}<strong>${remaining(state,target.id)?"あと "+remaining(state,target.id)+" "+meta.unit:"✓ とうちゃく"}</strong></p>${progressBar(state,target)}`):""}
     ${target&&num(outcome.flight)>num(outcome.applied)?`<p class="stellar-result-note">今回の道具で進める距離は ${num(outcome.flight)} ${meta.unit}。この行き先までの距離だけを記録したよ。</p>`:""}
     ${target&&remaining(state,target.id)===0?'<p class="stellar-next-destination">次の行き先は、ぼうけんマップで えらべるよ。</p>':""}
-    <p class="stellar-result-note">${copy}${Number.isInteger(outcome.slotPoints)?` この時間は合計 ${outcome.slotPoints}/30P。`:""}</p>
+    <p class="stellar-result-note">${copy}${Number.isInteger(outcome.slotPoints)?` ${slotLabel(record?.slot)}のポイントは合計 ${outcome.slotPoints}/30P。`:""}</p>
   </div>`;
 }

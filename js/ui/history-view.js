@@ -1,6 +1,6 @@
 // 履歴・旅程・スタート画面の累計の描画。sessions は sanitizeSessions 済みの配列
 import { MILESTONES } from "../config.js";
-import { localDateStr, addDays } from "../util.js";
+import { localDateStr, addDays, slotLabel } from "../util.js";
 import { marathonTotal, milestoneReachedDates, streakDays } from "../records.js";
 const $ = s=>document.querySelector(s);
 
@@ -42,6 +42,6 @@ export function renderHistory(sessions){
     col.innerHTML=`<div class="bar" style="height:${Math.min(100, sec/240*100)}px"></div><small>${key.slice(5)}</small><small>${sec.toFixed(0)}秒</small>`;
     chart.appendChild(col);
   }
-  $("#hist-list").innerHTML = sessions.length? "<table><tr><th>日</th><th>朝/夜</th><th>できた</th><th>距離</th></tr>"+
-    [...sessions].reverse().slice(0,30).map(s=>`<tr><td>${s.date}</td><td>${s.slot==="asa"?"朝":"夜"}</td><td>${s.effectiveSec}秒${s.completed===false?"（途中）":""}</td><td>${(s.effectiveDistance??s.totalDistance)}</td></tr>`).join("")+"</table>" : "<p>まだ記録がありません</p>";
+  $("#hist-list").innerHTML = sessions.length? "<table><tr><th>日</th><th>朝/昼/夜</th><th>できた</th><th>距離</th></tr>"+
+    [...sessions].reverse().slice(0,30).map(s=>`<tr><td>${s.date}</td><td>${slotLabel(s.slot)}</td><td>${s.effectiveSec}秒${s.completed===false?"（途中）":""}</td><td>${(s.effectiveDistance??s.totalDistance)}</td></tr>`).join("")+"</table>" : "<p>まだ記録がありません</p>";
 }

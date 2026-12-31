@@ -53,8 +53,8 @@ const defaultTargets=()=>({forest:FOREST_DESTINATIONS[0].id,ocean:OCEAN_DESTINAT
 const finite=v=>typeof v==="number"&&Number.isFinite(v)&&v>=0;
 const integer=v=>Number.isSafeInteger(v)&&v>=0;
 const plain=v=>v&&typeof v==="object"&&!Array.isArray(v);
-const validKey=k=>/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])\/(asa|yoru)$/.test(k);
-const keyFor=r=>r&&typeof r.date==="string"&&["asa","yoru"].includes(r.slot)&&validKey(r.date+"/"+r.slot)?r.date+"/"+r.slot:null;
+const validKey=k=>/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])\/(asa|hiru|yoru)$/.test(k);
+const keyFor=r=>r&&typeof r.date==="string"&&["asa","hiru","yoru"].includes(r.slot)&&validKey(r.date+"/"+r.slot)?r.date+"/"+r.slot:null;
 const validId=id=>typeof id==="string"&&id.length>0&&id.length<=120;
 const normalTime=s=>finite(s)?Math.min(s,TOTAL_SEC):0;
 const creditToPoints=d=>Math.min(SESSION_POINTS,Math.floor(Math.max(0,d)/PER_POINT+1e-8));
@@ -121,7 +121,7 @@ export function validateStellar(v){
 
 // 新規の換算距離は通常の3分を上限とする「顔幅相当」。実測速度や
 // カメラの見失い・計測時間の延長では増えない。3分=0.15*180=27相当=30P。
-// 過去の実測値だけ初回の交換に利用し、各朝夜につき同じ上限を適用。
+// 過去の実測値だけ初回の交換に利用し、各朝昼夜につき同じ上限を適用。
 export function livePoints(record){
   const seconds=normalTime(record?.realSec);
   // 完走フラグと実測180秒が揃う場合の浮動小数点境界も30Pにする。
