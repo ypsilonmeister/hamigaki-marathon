@@ -75,7 +75,7 @@ const key="hamigaki-stellar-v1", hk="hamigaki-sessions-v1";
     await page.evaluate(async()=>{await caches.open("hamigaki-v15");await caches.open("unrelated-check");});
     await page.goto(url);
     await page.evaluate(async()=>{await navigator.serviceWorker.ready;});
-    await page.waitForFunction(async()=>{const k=await caches.keys();return k.includes("hamigaki-v18")&&!k.includes("hamigaki-v15")&&k.includes("unrelated-check");},undefined,{polling:50});
+    await page.waitForFunction(async()=>{const k=await caches.keys();return k.includes("hamigaki-v19")&&!k.includes("hamigaki-v15")&&k.includes("unrelated-check");},undefined,{polling:50});
     assert(await page.evaluate(async()=>Boolean(await caches.match("./js/stellar.js"))&&Boolean(await caches.match("./js/ui/stellar-view.js"))));
     await cockpit(page);
     assert.equal(await page.locator("[data-star-card]").count(),9);
@@ -243,6 +243,23 @@ const key="hamigaki-stellar-v1", hk="hamigaki-sessions-v1";
     await toStart(cancelled);await start(cancelled);await waitPoints(cancelled,30);
     assert((await cancelled.locator("#stellar-result").textContent()).includes("+0 P"));
     await cancelCtx.close();
+
+    // A noon session is independent of existing morning/night claims, including
+    // a session that crosses the 15:00 boundary. Same noon slot across courses.
+    const lunchCtx=await context(), lunch=await init(lunchCtx);await lunch.goto(url);
+    await start(lunch,{when:"2026-12-27T07:00:00+09:00"});await waitPoints(lunch,30);await toStart(lunch);
+    let lunchRecord=await start(lunch,{course:"forest",when:"2026-12-27T12:30:00+09:00",seconds:18});
+    assert.equal(lunchRecord.slot,"hiru");await waitPoints(lunch,33);await toStart(lunch);
+    lunchRecord=await start(lunch,{course:"forest",when:"2026-12-27T14:59:00+09:00"});
+    assert.equal(lunchRecord.slot,"hiru");await waitPoints(lunch,60);
+    assert((await lunch.locator("#stellar-result").textContent()).includes("昼のポイントは合計 30/30P"));
+    await toStart(lunch);await start(lunch,{course:"ocean",when:"2026-12-27T13:00:00+09:00"});
+    await waitPoints(lunch,60);await toStart(lunch);
+    await start(lunch,{when:"2026-12-27T19:00:00+09:00"});await waitPoints(lunch,90);
+    await toStart(lunch);await lunch.reload();await lunch.locator("#btn-history").click();
+    assert.equal(await lunch.locator("#hist-list td").filter({hasText:/^昼$/}).count(),3);
+    assert.deepEqual((await state(lunch)).claimCredits,{"2026-12-27/asa":30,"2026-12-27/hiru":30,"2026-12-27/yoru":30});
+    await lunchCtx.close();
 
     // Two live tabs on the same origin share the Web Lock and claim. Finishing
     // simultaneously must mint just one normal slot and one arrival.

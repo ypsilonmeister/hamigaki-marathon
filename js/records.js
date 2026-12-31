@@ -16,7 +16,7 @@ export function sanitizeSessions(arr){
     const effD=num(x.effectiveDistance), totD=num(x.totalDistance);
     if(eff===null || (effD===null && totD===null)) continue;
     out.push({...x, effectiveSec:eff, realSec: real??eff, effectiveDistance: effD??totD, totalDistance: totD??effD,
-      slot: x.slot==="yoru"?"yoru":"asa", completed: x.completed===false?false:true,
+      slot: x.slot==="hiru"?"hiru":x.slot==="yoru"?"yoru":"asa", completed: x.completed===false?false:true,
       zones: Array.isArray(x.zones)? x.zones.filter(z=>z && typeof z==="object" && typeof z.label==="string").map(z=>({...z, label:z.label.slice(0,40)})) : undefined});
   }
   return out;

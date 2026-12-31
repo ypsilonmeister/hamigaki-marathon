@@ -139,6 +139,29 @@ await check("宇宙: 新規の距離換算は実時間180秒までで速度・�
   const partial=creditSession(forest.state,starRecord({id:"new",slot:"yoru",realSec:90}),flightPlan(forest.state,"ocean"));
   assert.equal(partial.state.points,45);assert.equal(partial.outcome.flight,15);assert.equal(partial.state.routes['ocean-tidepool'],15);
 });
+await check("朝昼夜: 昼枠の差額・日最大90P・旧朝夜の保存値の保持",async()=>{
+  const make=(slot,id,realSec=180)=>starRecord({slot,id,realSec});
+  const morning=creditSession(emptyStellar(),make("asa","morning"),null).state;
+  const old=creditSession(morning,make("yoru","night"),null).state;
+  assert.deepEqual(validateStellar(old),old);
+  const imported=await import("../js/records.js");
+  const oldLunch=starRecord({id:"old-noon",slot:"asa"});
+  assert.equal(imported.sanitizeSessions([oldLunch])[0].slot,"asa");
+  const short=creditSession(old,make("hiru","lunch-1-short",18),flightPlan(old,"forest"));
+  assert.equal(short.outcome.points,3);
+  const full=creditSession(short.state,make("hiru","lunch-2-full"),flightPlan(short.state,"forest"));
+  assert.equal(full.outcome.points,27);
+  assert.equal(full.state.points,90);
+  assert.deepEqual(full.state.claimCredits,{"2026-12-21/asa":30,"2026-12-21/yoru":30,"2026-12-21/hiru":30});
+  assert.deepEqual(validateStellar(JSON.parse(JSON.stringify(full.state))),full.state);
+  assert.equal(creditSession(full.state,make("hiru","repeat"),flightPlan(full.state,"space")).outcome.points,0);
+  assert.equal(creditSession(old,make("hiru","morning"),null).outcome.points,0);
+  assert.equal(creditSession(old,make("invalid","bad"),null).outcome.points,0);
+  assert.equal(imported.sanitizeSessions([make("hiru","lunch-2-full")])[0].slot,"hiru");
+  assert.equal(imported.mergeImported([oldLunch],[make("hiru","lunch-2-full")]).merged.find(x=>x.id==="lunch-2-full").slot,"hiru");
+  assert.equal(migrateHistory(emptyStellar(),[oldLunch,make("hiru","lunch-2-full")]).starterPoints,60);
+  assert.equal(reconcileClaims(short.state,[make("hiru","lunch-1-short",18),make("hiru","lunch-2-full")]).points,90);
+});
 await check("朝夜: 18秒3Pの後、180秒で差額27P。同じ枠で最大30P、再発行なし",()=>{
   const short=starRecord({id:"2026-12-29T10:00:00Z",date:"2026-12-29",slot:"yoru",realSec:18,effectiveSec:1,completed:false,effectiveDistance:.2});
   const full=starRecord({...short,id:"2026-12-29T10:03:10Z",realSec:180,effectiveSec:18,completed:false});
@@ -670,6 +693,20 @@ await check("session: effDistance は適切な間だけ増える・レコード�
   const r = buildSessionRecord(s, { realSec: 3.14159, nowDate: new Date("2026-12-21T07:00:00+09:00") });
   assert.equal(r.realSec, 3.1); assert.equal(r.effectiveSec, 0.1); assert.equal(r.effectiveDistance, 1);
   assert.equal(r.date, "2026-12-21"); assert.equal(r.slot, "asa"); assert.equal(r.completed, false); assert.equal(r.zones.length, 15);
+});
+
+await check("session: 11時・15時と日付境界の開始時刻を固定",()=>{
+  const build=(start,end)=>buildSessionRecord(createSession({timerOnly:true,cal:CAL,now:0,startDate:new Date(start)}),
+    {realSec:180,nowDate:new Date(end)});
+  for(const [start,end,slot,date] of [
+    ["2026-12-21T10:59:00+09:00","2026-12-21T11:02:00+09:00","asa","2026-12-21"],
+    ["2026-12-21T11:00:00+09:00","2026-12-21T11:03:00+09:00","hiru","2026-12-21"],
+    ["2026-12-21T14:59:00+09:00","2026-12-21T15:02:00+09:00","hiru","2026-12-21"],
+    ["2026-12-21T15:00:00+09:00","2026-12-21T15:03:00+09:00","yoru","2026-12-21"],
+    ["2026-12-21T23:59:00+09:00","2026-12-22T00:02:00+09:00","yoru","2026-12-21"],
+  ]){
+    const r=build(start,end);assert.equal(r.slot,slot);assert.equal(r.date,date);assert.equal(r.id,new Date(end).toISOString());
+  }
 });
 
 // ---- storage ----

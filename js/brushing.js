@@ -39,7 +39,7 @@ export function createBrushingController(deps){
     const my=++token;
     const cal=deps.getCalib();
     const t0=now();
-    session=createSession({timerOnly, cal, now:t0});
+    session=createSession({timerOnly, cal, now:t0, startDate:deps.nowDate()});
     motion=createMotionState(t0);
     video=deps.getVideo();
     state=timerOnly? "timerOnly":"starting";

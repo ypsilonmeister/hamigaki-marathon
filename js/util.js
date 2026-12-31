@@ -4,6 +4,9 @@ export function localDateStr(d=new Date()){
   const m=String(d.getMonth()+1).padStart(2,"0"), day=String(d.getDate()).padStart(2,"0");
   return `${d.getFullYear()}-${m}-${day}`;
 }
+// 端末の現地時刻。過去の朝・夜記録は分類し直さない。
+export const brushingSlot=d=>d.getHours()<11?"asa":d.getHours()<15?"hiru":"yoru";
+export const slotLabel=slot=>slot==="hiru"?"昼":slot==="yoru"?"夜":"朝";
 export function addDays(d, n){ const x=new Date(d.getFullYear(), d.getMonth(), d.getDate()+n); return x; }
 export function rgbToHsv(r,g,b){
   r/=255; g/=255; b/=255;
